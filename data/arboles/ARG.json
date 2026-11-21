@@ -1,0 +1,791 @@
+{
+ "_comentario": "Árbol nacional de Argentina: igual para cualquier época. Se hace una cosa a la vez. hecho_antes_de: si la partida empieza después de esa fecha, ya viene hecho (sin repetir sus efectos). x, y: lugar en la grilla de la pantalla del árbol. requiere: hacen falta todas; requiere_alguno: alcanza con una; excluye: cierra la otra. icono: ver src/iconos.js.",
+ "fuente": "Elaboración propia a partir de la historia militar argentina 1960-1985. Fechas aproximadas, a verificar.",
+ "pais": "ARG",
+ "ramas": {
+  "ejercito": {
+   "nombre": "Ejército",
+   "icono": "infanteria"
+  },
+  "aire": {
+   "nombre": "Fuerza Aérea",
+   "icono": "avion"
+  },
+  "mar": {
+   "nombre": "Armada",
+   "icono": "ancla"
+  },
+  "industria": {
+   "nombre": "Industria",
+   "icono": "fabrica"
+  },
+  "exterior": {
+   "nombre": "Política exterior",
+   "icono": "globo"
+  }
+ },
+ "nodos": [
+  {
+   "id": "ej_reorganizacion",
+   "rama": "ejercito",
+   "x": 1,
+   "y": 0,
+   "nombre": "Reorganización en cuerpos",
+   "texto": "El Ejército se divide en cuerpos con zonas propias.",
+   "icono": "infanteria",
+   "dias": 70,
+   "hecho_antes_de": "1965-01-01",
+   "efectos": {
+    "entrenamiento": 0.03
+   }
+  },
+  {
+   "id": "ej_doctrina",
+   "rama": "ejercito",
+   "x": 0,
+   "y": 1,
+   "nombre": "Doctrina propia",
+   "texto": "Manuales y escuela de guerra adaptados al terreno sudamericano.",
+   "icono": "libro",
+   "dias": 70,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "efectos": {
+    "entrenamiento": 0.04,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ej_reservas",
+   "rama": "ejercito",
+   "x": 2,
+   "y": 1,
+   "nombre": "Sistema de reservas",
+   "texto": "Los conscriptos licenciados quedan listos para volver.",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "efectos": {
+    "mano_de_obra": 30000
+   }
+  },
+  {
+   "id": "ej_profesional",
+   "rama": "ejercito",
+   "x": 0,
+   "y": 2,
+   "nombre": "Profesionalización de cuadros",
+   "texto": "Más suboficiales de carrera.",
+   "icono": "escuela",
+   "dias": 70,
+   "requiere": [
+    "ej_doctrina"
+   ],
+   "efectos": {
+    "entrenamiento": 0.06,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ej_montana",
+   "rama": "ejercito",
+   "x": 1,
+   "y": 2,
+   "nombre": "Escuela de Montaña",
+   "texto": "Tropas preparadas para pelear en la cordillera.",
+   "icono": "montana",
+   "dias": 35,
+   "requiere": [
+    "ej_doctrina"
+   ],
+   "efectos": {
+    "entrenamiento": 0.02,
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "ej_tam",
+   "rama": "ejercito",
+   "x": 2,
+   "y": 2,
+   "nombre": "Tanque Argentino Mediano",
+   "texto": "El TAM, diseñado con Thyssen-Henschel y fabricado en el país.",
+   "icono": "blindada",
+   "dias": 70,
+   "requiere": [
+    "ej_doctrina",
+    "ind_metalmecanica"
+   ],
+   "efectos": {
+    "tanque": "tam",
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ej_comandos",
+   "rama": "ejercito",
+   "x": 0,
+   "y": 3,
+   "nombre": "Compañías de comandos",
+   "texto": "Unidades chicas de élite para golpes detrás de las líneas.",
+   "icono": "estrella",
+   "dias": 35,
+   "requiere": [
+    "ej_profesional"
+   ],
+   "efectos": {
+    "entrenamiento": 0.03,
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "ej_mecanizacion",
+   "rama": "ejercito",
+   "x": 2,
+   "y": 3,
+   "nombre": "Mecanización",
+   "texto": "Camiones y transportes blindados para la infantería.",
+   "icono": "mecanizada",
+   "dias": 70,
+   "requiere": [
+    "ej_tam"
+   ],
+   "efectos": {
+    "equipo": 20
+   }
+  },
+  {
+   "id": "fa_modernizacion",
+   "rama": "aire",
+   "x": 4,
+   "y": 0,
+   "nombre": "Modernización de la Fuerza Aérea",
+   "texto": "La FAA deja los aviones de la posguerra.",
+   "icono": "avion",
+   "dias": 70,
+   "hecho_antes_de": "1970-01-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_mirage",
+   "rama": "aire",
+   "x": 3,
+   "y": 1,
+   "nombre": "Interceptores Mirage III",
+   "texto": "Primer avión supersónico de la FAA.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "hecho_antes_de": "1973-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "mirage3",
+     "cantidad": 8
+    }
+   }
+  },
+  {
+   "id": "fa_dagger",
+   "rama": "aire",
+   "x": 4,
+   "y": 1,
+   "nombre": "Dagger de Israel",
+   "texto": "Mirage 5 fabricados por IAI, sin las trabas de Francia.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "efectos": {
+    "aviones": {
+     "modelo": "dagger",
+     "cantidad": 14
+    },
+    "divisas": -100
+   }
+  },
+  {
+   "id": "fa_pucara",
+   "rama": "aire",
+   "x": 5,
+   "y": 1,
+   "nombre": "Producción del Pucará",
+   "texto": "Avión de ataque liviano diseñado en Córdoba.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "hecho_antes_de": "1976-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "pucara",
+     "cantidad": 12
+    }
+   }
+  },
+  {
+   "id": "fa_pilotos",
+   "rama": "aire",
+   "x": 3,
+   "y": 2,
+   "nombre": "Escuela de aviadores",
+   "texto": "Más pilotos de caza en reserva.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "fa_mirage"
+   ],
+   "efectos": {
+    "pilotos": 60
+   }
+  },
+  {
+   "id": "fa_fabrica",
+   "rama": "aire",
+   "x": 5,
+   "y": 2,
+   "nombre": "Fábrica Militar de Aviones",
+   "texto": "Más capacidad en Córdoba y puntos de diseño.",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere": [
+    "fa_pucara"
+   ],
+   "efectos": {
+    "puntos_diseno": 2,
+    "sector": {
+     "aeronautica": 1
+    }
+   }
+  },
+  {
+   "id": "fa_mantenimiento",
+   "rama": "aire",
+   "x": 3,
+   "y": 3,
+   "nombre": "Mantenimiento propio",
+   "texto": "Talleres para no depender de repuestos importados.",
+   "icono": "engranaje",
+   "dias": 35,
+   "requiere": [
+    "fa_pilotos"
+   ],
+   "efectos": {
+    "repuestos": 400
+   }
+  },
+  {
+   "id": "fa_ataque_naval",
+   "rama": "aire",
+   "x": 4,
+   "y": 3,
+   "nombre": "Ataque a buques",
+   "texto": "Entrenamiento de vuelo rasante sobre el mar.",
+   "icono": "misil",
+   "dias": 70,
+   "requiere": [
+    "fa_dagger"
+   ],
+   "efectos": {
+    "entrenamiento": 0.02,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_pampa",
+   "rama": "aire",
+   "x": 5,
+   "y": 3,
+   "nombre": "Proyecto Pampa",
+   "texto": "Entrenador a reacción de diseño nacional.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_fabrica"
+   ],
+   "efectos": {
+    "puntos_diseno": 2,
+    "sector": {
+     "aeronautica": 1
+    }
+   }
+  },
+  {
+   "id": "ar_mar_abierto",
+   "rama": "mar",
+   "x": 7,
+   "y": 0,
+   "nombre": "Armada de mar abierto",
+   "texto": "Una flota capaz de operar lejos de la costa.",
+   "icono": "ancla",
+   "dias": 70,
+   "hecho_antes_de": "1969-01-01",
+   "efectos": {
+    "voluntad": 2,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ar_portaaviones",
+   "rama": "mar",
+   "x": 6,
+   "y": 1,
+   "nombre": "Portaaviones 25 de Mayo",
+   "texto": "El ex HNLMS Karel Doorman pasa a la Armada.",
+   "icono": "portaaviones",
+   "dias": 35,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "hecho_antes_de": "1969-06-01",
+   "efectos": {}
+  },
+  {
+   "id": "ar_meko",
+   "rama": "mar",
+   "x": 7,
+   "y": 1,
+   "nombre": "Destructores MEKO 360",
+   "texto": "Destructores alemanes modernos.",
+   "icono": "barco",
+   "dias": 70,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "efectos": {
+    "barcos": {
+     "clase": "destructor_misilistico",
+     "cantidad": 2
+    },
+    "divisas": -120
+   }
+  },
+  {
+   "id": "ar_submarinos",
+   "rama": "mar",
+   "x": 8,
+   "y": 1,
+   "nombre": "Submarinos TR-1700",
+   "texto": "Submarinos alemanes, con planes de armar más en el país.",
+   "icono": "submarino",
+   "dias": 70,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "efectos": {
+    "barcos": {
+     "clase": "submarino",
+     "cantidad": 2
+    },
+    "divisas": -80
+   }
+  },
+  {
+   "id": "ar_aviacion_naval",
+   "rama": "mar",
+   "x": 6,
+   "y": 2,
+   "nombre": "Aviación naval",
+   "texto": "Aviones de ataque A-4Q para el portaaviones.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "ar_portaaviones"
+   ],
+   "efectos": {
+    "aviones": {
+     "modelo": "a4",
+     "cantidad": 8
+    },
+    "divisas": -60
+   }
+  },
+  {
+   "id": "ar_infanteria",
+   "rama": "mar",
+   "x": 7,
+   "y": 2,
+   "nombre": "Infantería de Marina",
+   "texto": "Batallones listos para desembarcar.",
+   "icono": "ancla",
+   "dias": 35,
+   "requiere_alguno": [
+    "ar_meko",
+    "ar_submarinos"
+   ],
+   "efectos": {
+    "mano_de_obra": 5000,
+    "entrenamiento": 0.02
+   }
+  },
+  {
+   "id": "ar_atlantico",
+   "rama": "mar",
+   "x": 7,
+   "y": 3,
+   "nombre": "Presencia en el Atlántico Sur",
+   "texto": "Patrullas permanentes hasta las islas.",
+   "icono": "isla",
+   "dias": 70,
+   "requiere": [
+    "ar_infanteria",
+    "ar_aviacion_naval"
+   ],
+   "efectos": {
+    "voluntad": 4,
+    "relacion": {
+     "GBR": -5
+    }
+   }
+  },
+  {
+   "id": "ind_desarrollismo",
+   "rama": "industria",
+   "x": 10,
+   "y": 0,
+   "nombre": "Desarrollismo industrial",
+   "texto": "Industria pesada como base de la defensa.",
+   "icono": "fabrica",
+   "dias": 70,
+   "hecho_antes_de": "1962-01-01",
+   "efectos": {}
+  },
+  {
+   "id": "ind_siderurgia",
+   "rama": "industria",
+   "x": 9,
+   "y": 1,
+   "nombre": "Acero nacional (SOMISA)",
+   "texto": "La acería de San Nicolás a pleno.",
+   "icono": "acero",
+   "dias": 70,
+   "requiere": [
+    "ind_desarrollismo"
+   ],
+   "hecho_antes_de": "1975-01-01",
+   "efectos": {
+    "sector": {
+     "siderurgia": 1
+    }
+   }
+  },
+  {
+   "id": "ind_metalmecanica",
+   "rama": "industria",
+   "x": 10,
+   "y": 1,
+   "nombre": "Industria metalmecánica",
+   "texto": "Talleres capaces de hacer blindados y armamento.",
+   "icono": "engranaje",
+   "dias": 70,
+   "requiere": [
+    "ind_desarrollismo"
+   ],
+   "efectos": {
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ind_nuclear",
+   "rama": "industria",
+   "x": 11,
+   "y": 1,
+   "nombre": "Plan nuclear",
+   "texto": "Atucha I y Embalse: prestigio y técnicos.",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ind_desarrollismo"
+   ],
+   "hecho_antes_de": "1975-01-01",
+   "efectos": {
+    "estabilidad": 2,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ind_creditos",
+   "rama": "industria",
+   "x": 9,
+   "y": 2,
+   "nombre": "Apertura y créditos externos",
+   "texto": "Plata rápida del exterior, a costa de deuda.",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ind_siderurgia"
+   ],
+   "efectos": {
+    "divisas": 400,
+    "estabilidad": -3
+   }
+  },
+  {
+   "id": "ind_fabricaciones",
+   "rama": "industria",
+   "x": 10,
+   "y": 2,
+   "nombre": "Fabricaciones Militares",
+   "texto": "Más fábricas de armas, munición y equipo.",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere": [
+    "ind_metalmecanica"
+   ],
+   "efectos": {
+    "equipo": 15,
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ind_ferrocarriles",
+   "rama": "industria",
+   "x": 11,
+   "y": 2,
+   "nombre": "Modernizar los ferrocarriles",
+   "texto": "Más vías y material rodante para mover tropas.",
+   "icono": "tren",
+   "dias": 70,
+   "requiere": [
+    "ind_desarrollismo"
+   ],
+   "efectos": {
+    "estabilidad": 2,
+    "repuestos": 100
+   }
+  },
+  {
+   "id": "ind_autarquia",
+   "rama": "industria",
+   "x": 10,
+   "y": 3,
+   "nombre": "Autarquía en armamento",
+   "texto": "Que las armas se hagan acá: menos embargos que temer.",
+   "icono": "estrella",
+   "dias": 70,
+   "requiere": [
+    "ind_fabricaciones",
+    "fa_fabrica"
+   ],
+   "efectos": {
+    "puntos_diseno": 2,
+    "sector": {
+     "aeronautica": 1,
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ex_seguridad",
+   "rama": "exterior",
+   "x": 13,
+   "y": 0,
+   "nombre": "Doctrina de Seguridad Nacional",
+   "texto": "La política exterior gira en torno a la seguridad.",
+   "icono": "globo",
+   "dias": 70,
+   "hecho_antes_de": "1977-01-01",
+   "efectos": {}
+  },
+  {
+   "id": "ex_bloque",
+   "rama": "exterior",
+   "x": 12,
+   "y": 1,
+   "nombre": "Bloque sudamericano",
+   "texto": "Acercamiento a los vecinos para aislar a los rivales.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "efectos": {
+    "relacion": {
+     "BRA": 10,
+     "PER": 10,
+     "BOL": 10,
+     "PRY": 10
+    },
+    "tension": -2
+   }
+  },
+  {
+   "id": "ex_malvinas",
+   "rama": "exterior",
+   "x": 13,
+   "y": 1,
+   "nombre": "Presión diplomática por Malvinas",
+   "texto": "La cuestión Malvinas en todos los foros.",
+   "icono": "isla",
+   "dias": 70,
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "efectos": {
+    "relacion": {
+     "GBR": -5,
+     "PER": 5,
+     "VEN": 5
+    },
+    "voluntad": 3
+   }
+  },
+  {
+   "id": "ex_no_alineados",
+   "rama": "exterior",
+   "x": 14,
+   "y": 1,
+   "nombre": "Movimiento de Países No Alineados",
+   "texto": "Distancia de las dos superpotencias.",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "excluye": [
+    "ex_eeuu"
+   ],
+   "efectos": {
+    "relacion": {
+     "PER": 5,
+     "BOL": 5
+    },
+    "tension": -2
+   }
+  },
+  {
+   "id": "ex_eeuu",
+   "rama": "exterior",
+   "x": 15,
+   "y": 1,
+   "nombre": "Alineamiento con Estados Unidos",
+   "texto": "Cooperación con Washington en el continente.",
+   "icono": "bandera",
+   "dias": 70,
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "excluye": [
+    "ex_no_alineados"
+   ],
+   "efectos": {
+    "divisas": 200,
+    "relacion": {
+     "CHL": -5,
+     "BRA": 5
+    }
+   }
+  },
+  {
+   "id": "ex_peru",
+   "rama": "exterior",
+   "x": 12,
+   "y": 2,
+   "nombre": "Alianza con Perú",
+   "texto": "Un aliado que le cubre el norte a Chile.",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "ex_bloque"
+   ],
+   "efectos": {
+    "relacion": {
+     "PER": 20
+    },
+    "acuerdo": {
+     "tipo": "alianza",
+     "con": "PER"
+    }
+   }
+  },
+  {
+   "id": "ex_brasil",
+   "rama": "exterior",
+   "x": 13,
+   "y": 2,
+   "nombre": "Acuerdo con Brasil",
+   "texto": "Itaipú-Corpus: fin de la rivalidad por los ríos.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ex_bloque"
+   ],
+   "efectos": {
+    "relacion": {
+     "BRA": 20
+    },
+    "acuerdo": {
+     "tipo": "comercio",
+     "con": "BRA"
+    }
+   }
+  },
+  {
+   "id": "ex_granos",
+   "rama": "exterior",
+   "x": 14,
+   "y": 2,
+   "nombre": "Granos a la Unión Soviética",
+   "texto": "Vender cereales al que pague, aunque Washington se enoje.",
+   "icono": "granos",
+   "dias": 35,
+   "requiere": [
+    "ex_no_alineados"
+   ],
+   "efectos": {
+    "divisas": 500
+   }
+  },
+  {
+   "id": "ex_antartida",
+   "rama": "exterior",
+   "x": 15,
+   "y": 2,
+   "nombre": "Política antártica",
+   "texto": "Bases y familias en la Antártida para reforzar el reclamo.",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere_alguno": [
+    "ex_eeuu",
+    "ex_no_alineados"
+   ],
+   "efectos": {
+    "voluntad": 2,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ex_plan_rosario",
+   "rama": "exterior",
+   "x": 13,
+   "y": 4,
+   "nombre": "Plan de contingencia Malvinas",
+   "texto": "Planes para recuperar las islas por la fuerza. Da justificación de guerra contra el Reino Unido.",
+   "icono": "isla",
+   "dias": 70,
+   "requiere": [
+    "ex_malvinas",
+    "ar_atlantico"
+   ],
+   "efectos": {
+    "justificacion": "GBR",
+    "tension": 8,
+    "voluntad": 5
+   }
+  }
+ ]
+}

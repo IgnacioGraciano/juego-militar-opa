@@ -14,11 +14,14 @@ import { depositosDe, describirDeposito, quitarDeposito, capitalDe, suministroEn
 import { flotasDe, barcosDe } from './marina.js';
 import {
   diplomacia, relacion, voluntad, justificacion, tieneJustificacion, diasJustificacion, fabricarJustificacion,
-  declararGuerra, puedeDeclarar, proponerPaz, reclamosDe, estadoNodo, empezarNodo, puntajeGuerra,
+  declararGuerra, puedeDeclarar, proponerPaz, reclamosDe, estadoNodo, puntajeGuerra,
+  decisionesVisibles, faltaParaDecision, tomarDecision,
   acuerdosDe, aliadosDe, tieneAcuerdo, rechazoAcuerdo, proponerAcuerdo, romperAcuerdo, mejorarRelaciones, mejorandoCon,
   enviarAyuda, denunciarOnu, diasParaDenunciar,
 } from './diplomacia.js';
 import { pestanaEjercito, configurarEjercito, fijarVistaEjercito } from './panel_ejercito.js';
+import { textoEfectos } from './panel_arbol.js';
+import { svgIcono } from './iconos.js';
 
 const PESTANAS = [
   ['resumen', 'Resumen'],
@@ -32,7 +35,6 @@ const ALIAS = { aviacion: ['ejercito', 'fuerzas'], marina: ['ejercito', 'fuerzas
 
 let acc = {};
 let actual = { pais: null, pestana: 'resumen' };
-let nodoElegido = null; // decisión del árbol nacional que se muestra en detalle
 
 const jugador = () => datos.escenario.pais_jugador;
 const RE = () => datos.reglas.economia;
@@ -213,7 +215,7 @@ function pestanaResumen(pais) {
     pais !== jugador() ? ['Relación con vos', `${relacion(pais, jugador()) > 0 ? '+' : ''}${Math.round(relacion(pais, jugador()))}`] : null,
   ];
   out.push(seccion('Situación', datosDl(filas)));
-  if (datos.arbol?.pais === pais && pais === jugador()) out.push(decisiones(pais));
+  out.push(...arbolYDecisiones(pais));
   out.push(h('p', { class: 'nota' }, `Población, militares y gasto: Correlates of War (${anio}). PBI de 1978 aproximado, a verificar.`));
   return out;
 }
@@ -298,134 +300,45 @@ function pestanaSuministro(pais) {
 }
 
 
-// ------------------------------------------------------------------ Decisiones (árbol nacional, en el Resumen)
+// ------------------------------------------------------------------ Árbol y decisiones (en el Resumen)
 
-// Texto de los efectos de una decisión.
-function textoEfectos(ef = {}) {
-  const t = [];
-  const signo = (v) => `${v > 0 ? '+' : ''}${v}`;
-  if (ef.justificacion) t.push(`Justificación de guerra contra ${nombrePais(ef.justificacion)}`);
-  for (const [p, d] of Object.entries(ef.relacion ?? {})) t.push(`Relación con ${nombrePais(p)} ${signo(d)}`);
-  if (ef.tension) t.push(`Tensión mundial ${signo(ef.tension)}`);
-  if (ef.voluntad) t.push(`Voluntad nacional ${signo(ef.voluntad)}`);
-  if (ef.estabilidad) t.push(`Estabilidad ${signo(ef.estabilidad)}`);
-  if (ef.entrenamiento) t.push(`Entrenamiento de todas las brigadas +${Math.round(ef.entrenamiento * 100)} %`);
-  if (ef.equipo) t.push(`${signo(ef.equipo)} juegos de equipo`);
-  if (ef.divisas) t.push(`Divisas ${ef.divisas > 0 ? '+' : '−'}${plata(Math.abs(ef.divisas))}`);
-  if (ef.mano_de_obra) t.push(`Mano de obra +${miles(ef.mano_de_obra)}`);
-  if (ef.puntos_diseno) t.push(`+${ef.puntos_diseno} puntos de diseño`);
-  if (ef.aviones) t.push(`Llegan ${ef.aviones.cantidad} ${modelo(ef.aviones.modelo).nombre}`);
-  if (ef.tanque) t.push(`Tanque nuevo: ${datos.tanques.modelos[ef.tanque]?.nombre ?? ef.tanque}`);
-  for (const [k, d] of Object.entries(ef.sector ?? {})) t.push(`${datos.reglas.economia.sectores[k]?.nombre ?? k} ${signo(d)} nivel`);
-  if (ef.fin_reclamo) t.push(`Se cierra el reclamo con ${nombrePais(ef.fin_reclamo)}`);
-  return t;
-}
-
-// Profundidad de cada decisión dentro de su rama (las que piden otra van a la derecha).
-function disposicion(nodos) {
-  const porId = new Map(nodos.map((n) => [n.id, n]));
-  const prof = new Map();
-  const profundidad = (n) => {
-    if (prof.has(n.id)) return prof.get(n.id);
-    const padres = (n.requiere ?? []).map((id) => porId.get(id)).filter(Boolean);
-    const p = padres.length ? 1 + Math.max(...padres.map(profundidad)) : 0;
-    prof.set(n.id, p);
-    return p;
-  };
-  nodos.forEach(profundidad);
-  // Filas: cada raíz y debajo sus hijos, en orden.
-  const fila = new Map();
-  let siguiente = 0;
-  const colocar = (n, desde) => {
-    if (fila.has(n.id)) return;
-    fila.set(n.id, Math.max(desde, siguiente));
-    if (fila.get(n.id) >= siguiente) siguiente = fila.get(n.id) + 1;
-    const hijos = nodos.filter((x) => (x.requiere ?? []).includes(n.id) && x.requiere.filter((r) => porId.has(r)).at(-1) === n.id);
-    hijos.forEach((x, k) => colocar(x, k === 0 ? fila.get(n.id) : siguiente));
-  };
-  nodos.filter((n) => prof.get(n.id) === 0).forEach((n) => colocar(n, siguiente));
-  nodos.forEach((n) => colocar(n, siguiente));
-  return { prof, fila, filas: siguiente, columnas: Math.max(...prof.values()) + 1 };
-}
-
-function decisiones(pais) {
-  const arbol = datos.arbol;
-  const enCurso = diplomacia.arbol.enCurso;
-  const ESTADO = { hecho: 'Hecha', curso: 'En curso', disponible: 'Disponible', bloqueado: 'Cerrada' };
-  if (!nodoElegido || !arbol.nodos.some((n) => n.id === nodoElegido)) {
-    nodoElegido = (Object.values(enCurso)[0]?.id) ?? arbol.nodos.find((n) => estadoNodo(n) === 'disponible')?.id ?? arbol.nodos[0].id;
+function arbolYDecisiones(pais) {
+  const out = [];
+  if (datos.arbol?.pais === pais) {
+    const enCurso = diplomacia.arbol.enCurso;
+    const n = enCurso ? datos.arbol.nodos.find((x) => x.id === enCurso.id) : null;
+    const hechos = datos.arbol.nodos.filter((x) => estadoNodo(x) === 'hecho').length;
+    const disponibles = datos.arbol.nodos.filter((x) => estadoNodo(x) === 'disponible').length;
+    out.push(seccion('Árbol nacional',
+      h('button', { type: 'button', class: 'arbol-tarjeta', onclick: () => acc.abrirArbol?.() },
+        h('span', { class: 'foco-icono' }, svgIcono(n ? n.icono : 'estrella')),
+        h('span', { class: 'arbol-tarjeta-texto' },
+          h('b', {}, n ? n.nombre : 'Nada en curso'),
+          n ? medidor(1 - enCurso.horas / enCurso.total) : null,
+          h('small', {}, n ? `Faltan ${Math.ceil(enCurso.horas / 24)} días · ${hechos} de ${datos.arbol.nodos.length} hechos` : `${disponibles} para elegir · ${hechos} de ${datos.arbol.nodos.length} hechos`)),
+        h('span', { class: 'mini' }, 'Abrir el árbol'))));
   }
-  const ramas = Object.entries(arbol.ramas).map(([rama, nombre]) => {
-    const nodos = arbol.nodos.filter((n) => n.rama === rama);
-    const d = disposicion(nodos);
-    const GX0 = 30;
-    const disponible = Math.min(400, ($('pais-contenido').clientWidth || 420) - 30);
-    const W = Math.floor((disponible - GX0 * (d.columnas - 1)) / d.columnas);
-    const H = 54;
-    const GX = GX0;
-    const GY = 8;
-    const ancho = d.columnas * W + (d.columnas - 1) * GX;
-    const alto = d.filas * H + (d.filas - 1) * GY;
-    const pos = (n) => ({ x: d.prof.get(n.id) * (W + GX), y: d.fila.get(n.id) * (H + GY) });
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'arbol-lineas');
-    svg.setAttribute('width', ancho);
-    svg.setAttribute('height', alto);
-    for (const n of nodos) {
-      for (const r of n.requiere ?? []) {
-        const padre = nodos.find((x) => x.id === r);
-        if (!padre) continue;
-        const a = pos(padre);
-        const b = pos(n);
-        const x1 = a.x + W;
-        const y1 = a.y + H / 2;
-        const x2 = b.x;
-        const y2 = b.y + H / 2;
-        const path = document.createElementNS(ns, 'path');
-        path.setAttribute('d', `M${x1} ${y1} C${x1 + GX / 2} ${y1} ${x2 - GX / 2} ${y2} ${x2} ${y2}`);
-        path.setAttribute('class', estadoNodo(padre) === 'hecho' ? 'hecha' : '');
-        svg.append(path);
-      }
-    }
-    const fichas = nodos.map((n) => {
-      const est = estadoNodo(n);
-      const p = pos(n);
-      const curso = enCurso[rama]?.id === n.id ? enCurso[rama] : null;
-      return h('button', {
-        type: 'button', class: `nodo-ficha ${est}${nodoElegido === n.id ? ' elegido' : ''}`, 'data-nodo': n.id,
-        style: `left:${p.x}px;top:${p.y}px;width:${W}px;height:${H}px`,
-        onclick: () => { nodoElegido = n.id; renderPestana(); },
-      },
-      h('b', {}, n.nombre),
-      h('small', {}, curso ? `${Math.ceil(curso.horas / 24)} días` : est === 'disponible' ? `${n.dias} días` : ESTADO[est]),
-      curso ? h('i', { class: 'nodo-avance', style: `width:${Math.round((1 - curso.horas / curso.total) * 100)}%` }) : null);
-    });
-    return h('div', { class: 'rama' },
-      h('div', { class: 'rama-cabeza' }, h('span', { class: 'rotulo' }, nombre),
-        enCurso[rama] ? h('small', { class: 'tenue' }, `En curso: ${arbol.nodos.find((x) => x.id === enCurso[rama].id).nombre}`) : h('small', { class: 'tenue' }, 'Libre: podés empezar una')),
-      h('div', { class: 'arbol-lienzo', style: `width:${ancho}px;height:${alto}px` }, svg, ...fichas));
-  });
-  // Detalle de la decisión elegida
-  const n = arbol.nodos.find((x) => x.id === nodoElegido);
-  const est = estadoNodo(n);
-  const curso = enCurso[n.rama]?.id === n.id ? enCurso[n.rama] : null;
-  const ocupada = enCurso[n.rama] && !curso;
-  const nombreDe = (id) => arbol.nodos.find((x) => x.id === id)?.nombre ?? id;
-  const detalle = h('div', { class: 'nodo-detalle' },
-    h('div', { class: 'nodo-detalle-cabeza' }, h('b', {}, n.nombre), h('span', { class: `etiqueta ${est}` }, ESTADO[est])),
-    h('p', {}, n.texto),
-    h('ul', { class: 'efectos' }, ...textoEfectos(n.efectos).map((t) => h('li', {}, t))),
-    n.requiere?.length ? h('small', { class: 'tenue' }, `Pide antes: ${n.requiere.map(nombreDe).join(' y ')}`) : null,
-    n.excluye?.length ? h('small', { class: 'tenue' }, `Cierra: ${n.excluye.map(nombreDe).join(', ')}`) : null,
-    curso ? h('div', {}, medidor(1 - curso.horas / curso.total), h('small', { class: 'tenue' }, `Faltan ${Math.ceil(curso.horas / 24)} días`)) : null,
-    est === 'disponible' ? h('button', {
-      type: 'button', class: 'boton principal', disabled: !!ocupada, title: ocupada ? 'Ya hay una decisión en curso en esta rama' : '',
-      onclick: () => { const e = empezarNodo(n.id); if (e) mensaje(e, 'malo', pais, 'aviso'); renderPestana(); },
-    }, ocupada ? 'Hay otra en curso en esta rama' : `Empezar · ${n.dias} días`) : null);
-  return h('section', {}, h('h3', {}, 'Decisiones nacionales'),
-    h('p', { class: 'nota' }, 'Una decisión por rama a la vez. Tocá una para ver qué hace.'),
-    ...ramas, detalle);
+  if (pais === jugador()) {
+    const visibles = decisionesVisibles(pais);
+    out.push(seccion('Decisiones',
+      visibles.length ? h('div', { class: 'decisiones' }, ...visibles.map(({ d, estado, dias }) => {
+        const falta = estado === 'disponible' ? faltaParaDecision(d, pais) : null;
+        const costo = d.costo ? Object.entries(d.costo).map(([k, v]) => (k === 'estabilidad' ? `−${v} estabilidad` : `${plata(v)} de ${k === 'fondos' ? 'fondos' : 'divisas'}`)).join(' · ') : null;
+        return h('div', { class: `decision ${estado}` },
+          h('span', { class: 'foco-icono chico' }, svgIcono(d.icono)),
+          h('div', { class: 'decision-texto' },
+            h('b', {}, d.nombre),
+            h('small', {}, d.texto),
+            h('small', { class: 'efectos-linea' }, textoEfectos(d.efectos).join(' · ')),
+            costo ? h('small', { class: 'tenue' }, `Cuesta: ${costo}`) : null,
+            d.hasta && estado === 'disponible' ? h('small', { class: 'tenue' }, `Hasta el ${d.hasta.split('-').reverse().join('/')}`) : null,
+            falta ? h('small', { class: 'malo' }, falta) : null),
+          estado === 'espera'
+            ? h('small', { class: 'tenue' }, `En ${dias} días`)
+            : h('button', { type: 'button', class: 'boton principal', disabled: !!falta, onclick: () => { const e = tomarDecision(d.id, pais); if (e) mensaje(e, 'malo', pais, 'aviso'); renderPestana(); actualizarBarra(); acc.alCambiarPanel?.(); } }, 'Tomar'));
+      })) : h('p', { class: 'nota' }, 'No hay decisiones por ahora: aparecen con los acontecimientos y se toman al instante.')));
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ Diplomacia

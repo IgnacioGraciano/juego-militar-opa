@@ -149,11 +149,17 @@ export function velocidadKmHora(b, conexion) {
   let v = tipos()[b.tipo].km_dia * (m[t]?.[b.tipo] ?? 1);
   if (conexion.estrecho) v *= m.estrecho;
   if (conexion.rio) v *= m.rio;
+  // En casa se viaja por ruta y, si hay vía, en tren.
+  if (datos.duenos[conexion.j] === b.pais) {
+    v *= m.territorio_propio ?? 1;
+    if (conexion.tren) v *= m.tren ?? 1;
+  }
   return v / 24;
 }
 
 // Camino más rápido (en horas) entre la provincia de la brigada y el destino.
-// No pasa por provincias neutrales ni por provincias con tropas enemigas.
+// Solo por territorio propio: para entrar en territorio enemigo hay que atacar
+// (así la guarnición de cada provincia pelea).
 export function calcularRuta(b, destino, desde = b.provincia) {
   if (desde === destino) return { ruta: [], horas: 0 };
   const n = datos.provincias.length;
@@ -168,7 +174,7 @@ export function calcularRuta(b, destino, desde = b.provincia) {
     if (u < 0 || u === destino) break;
     hecho[u] = 1;
     for (const c of conexionesDe(b.pais, u)) {
-      if (hecho[c.j] || !puedeEntrar(b.pais, c.j)) continue;
+      if (hecho[c.j] || datos.duenos[c.j] !== b.pais) continue;
       if (enemigosEn(b.pais, c.j).length) continue;
       const h = mejor + c.km / velocidadKmHora(b, c);
       if (h < horas[c.j]) { horas[c.j] = h; previo[c.j] = u; }
@@ -212,12 +218,17 @@ function nuevaBrigada(pais, tipo, provincia, extra = {}) {
 }
 
 function nuevoCuerpo(pais, experiencia) {
-  const n = ejercito.cuerpos.filter((c) => c.pais === pais).length + 1;
+  // Primer número libre (los cuerpos disueltos dejan su número).
+  const usados = new Set(ejercito.cuerpos.filter((c) => c.pais === pais).map((c) => c.numero));
+  let n = 1;
+  while (usados.has(n)) n++;
   const c = {
     id: ejercito.siguienteId++,
     pais,
+    numero: n,
     nombre: `${romano(n)} Cuerpo de Ejército`,
     general: { nombre: `Comandante del ${romano(n)} Cuerpo`, experiencia, xp: 0 },
+    zona: [], // provincias que defiende (se reparte solo entre ellas)
   };
   ejercito.cuerpos.push(c);
   return c;
@@ -362,12 +373,13 @@ export function reclutar(pais, tipo, provincia) {
   const b = nuevaBrigada(pais, tipo, provincia);
   b.formacion = { horas: c.dias * 24, total: c.dias * 24 };
   b.organizacion = 0;
-  // Al cuerpo con tropas más cerca; si está lleno, uno nuevo.
+  // Al cuerpo con tropas más cerca si tiene lugar; si no, queda suelta (el jugador la
+  // asigna desde el panel). La IA arma un cuerpo nuevo.
   const mismos = ejercito.brigadas.filter((x) => x.pais === pais && x !== b && x.cuerpo);
   const cerca = mismos.sort((x, y) => distanciaCentros(x.provincia, provincia) - distanciaCentros(y.provincia, provincia))[0];
   const cuerpo = cerca ? cuerpoPorId(cerca.cuerpo) : null;
   if (cuerpo && mismos.filter((x) => x.cuerpo === cuerpo.id).length < R().estimacion.brigadas_por_cuerpo + 2) b.cuerpo = cuerpo.id;
-  else b.cuerpo = nuevoCuerpo(pais, 1).id;
+  else b.cuerpo = pais === datos.escenario.pais_jugador ? null : nuevoCuerpo(pais, 1).id;
   mensaje(`Se empezó a formar la ${b.nombre} en ${datos.provincias[provincia].nombre} (${c.dias} días).`, 'info', pais);
   avisar('cambio');
   return null;
@@ -379,13 +391,121 @@ function distanciaCentros(a, b) {
   return Math.hypot(p.x - q.x, p.y - q.y);
 }
 
+// ------------------------------------------------------------------ cuerpos
+
+export const brigadasDeCuerpo = (id) => ejercito.brigadas.filter((b) => b.cuerpo === id);
+export const cuerposDe = (pais) => ejercito.cuerpos.filter((c) => c.pais === pais);
+
+// Saca los cuerpos que quedaron sin brigadas.
+function limpiarCuerpos() {
+  ejercito.cuerpos = ejercito.cuerpos.filter((c) => ejercito.brigadas.some((b) => b.cuerpo === c.id));
+}
+
+export function formarCuerpo(pais, ids) {
+  const lista = ids.map(brigadaPorId).filter((b) => b && b.pais === pais);
+  if (!lista.length) return 'Elegí al menos una brigada.';
+  const c = nuevoCuerpo(pais, 1);
+  for (const b of lista) b.cuerpo = c.id;
+  limpiarCuerpos();
+  mensaje(`Se formó el ${c.nombre} con ${lista.length} brigada(s).`, 'info', pais, 'aviso');
+  avisar('cambio');
+  return null;
+}
+
+export function pasarACuerpo(ids, cuerpoId) {
+  const c = cuerpoPorId(cuerpoId);
+  if (!c) return 'Ese cuerpo no existe.';
+  for (const b of ids.map(brigadaPorId).filter((x) => x && x.pais === c.pais)) b.cuerpo = c.id;
+  limpiarCuerpos();
+  repartirCuerpo(c);
+  avisar('cambio');
+  return null;
+}
+
+export function sacarDeCuerpo(ids) {
+  for (const b of ids.map(brigadaPorId).filter(Boolean)) b.cuerpo = null;
+  limpiarCuerpos();
+  avisar('cambio');
+}
+
+export function disolverCuerpo(id) {
+  const c = cuerpoPorId(id);
+  if (!c) return;
+  for (const b of brigadasDeCuerpo(id)) b.cuerpo = null;
+  ejercito.cuerpos = ejercito.cuerpos.filter((x) => x !== c);
+  mensaje(`Se disolvió el ${c.nombre}: sus brigadas quedan sueltas.`, 'info', c.pais, 'aviso');
+  avisar('cambio');
+}
+
+// Zona de defensa: el cuerpo reparte sus brigadas solo entre esas provincias.
+export function alternarZonaCuerpo(id, provincia) {
+  const c = cuerpoPorId(id);
+  if (!c || datos.duenos[provincia] !== c.pais) return;
+  c.zona ??= [];
+  const k = c.zona.indexOf(provincia);
+  if (k >= 0) c.zona.splice(k, 1);
+  else c.zona.push(provincia);
+}
+
+export function borrarZonaCuerpo(id) {
+  const c = cuerpoPorId(id);
+  if (c) c.zona = [];
+}
+
+// Cuánto pesa cada provincia de la zona: la frontera con enemigos (y sus tropas) pide más.
+function pesoDefensa(pais, prov) {
+  const rd = R().defensa_zona;
+  const enemigos = enemigosDe(pais);
+  let w = rd.peso_base;
+  for (const c of datos.provincias[prov].conexiones) {
+    const d = datos.duenos[c.j];
+    if (enemigos.includes(d)) w += rd.peso_frontera_enemiga + rd.peso_por_brigada_enemiga * ejercito.brigadas.filter((b) => b.provincia === c.j && b.pais === d).length;
+    else if (d !== pais) w += rd.peso_frontera;
+  }
+  return w;
+}
+
+// Reparte las brigadas libres del cuerpo entre las provincias de su zona.
+export function repartirCuerpo(c) {
+  if (!c) return;
+  c.zona = (c.zona ?? []).filter((p) => datos.duenos[p] === c.pais);
+  if (!c.zona.length) return;
+  const libres = brigadasDeCuerpo(c.id).filter((b) => !b.formacion && !b.operacion);
+  if (!libres.length) return;
+  const pesos = c.zona.map((p) => ({ p, w: pesoDefensa(c.pais, p) }));
+  const total = pesos.reduce((s, x) => s + x.w, 0);
+  // Cupo por provincia, por restos mayores.
+  for (const x of pesos) { x.ideal = (x.w / total) * libres.length; x.cupo = Math.floor(x.ideal); }
+  let resto = libres.length - pesos.reduce((s, x) => s + x.cupo, 0);
+  for (const x of [...pesos].sort((a, b) => (b.ideal - b.cupo) - (a.ideal - a.cupo) || b.w - a.w)) { if (resto <= 0) break; x.cupo++; resto--; }
+  const cupo = new Map(pesos.map((x) => [x.p, x.cupo]));
+  const destinoDe = (b) => (b.mov ? b.mov.ruta.at(-1) : b.provincia);
+  const sinLugar = [];
+  // Primero se quedan las que ya están (o van) a una provincia con lugar.
+  for (const b of libres) {
+    const d = destinoDe(b);
+    if ((cupo.get(d) ?? 0) > 0) cupo.set(d, cupo.get(d) - 1);
+    else sinLugar.push(b);
+  }
+  for (const b of sinLugar) {
+    const opciones = [...cupo].filter(([, n]) => n > 0).map(([p]) => p);
+    if (!opciones.length) break;
+    const p = opciones.sort((x, y) => distanciaCentros(b.provincia, x) - distanciaCentros(b.provincia, y))[0];
+    if (!ordenarMovimiento(b, p)) cupo.set(p, cupo.get(p) - 1);
+  }
+}
+
+export function repartirCuerpos() {
+  for (const c of ejercito.cuerpos) if (c.zona?.length) repartirCuerpo(c);
+}
+
 // ------------------------------------------------------------------ movimiento
 
 // Devuelve un texto de error o null si se pudo ordenar.
 export function ordenarMovimiento(b, destino) {
   if (b.formacion) return `${b.nombre} todavía está en formación.`;
   if (b.operacion) return `${b.nombre} está en una operación.`;
-  if (enemigosEn(b.pais, destino).length) return `Hay tropas enemigas en ${datos.provincias[destino].nombre}: para atacar hay que armar una Operación.`;
+  if (datos.duenos[destino] !== b.pais) return `${datos.provincias[destino].nombre} no es tuya: para entrar hay que atacarla.`;
   const r = calcularRuta(b, destino);
   if (!r) return `${b.nombre} no tiene camino por tierra hasta ${datos.provincias[destino].nombre}.`;
   b.mov = r.ruta.length ? { ruta: r.ruta, recorrido: 0 } : null;
@@ -416,7 +536,7 @@ export function horasRestantes(b) {
 function moverUnaHora(b) {
   const sig = b.mov.ruta[0];
   const c = conexionesDe(b.pais, b.provincia).find((x) => x.j === sig);
-  if (!c || !puedeEntrar(b.pais, sig)) {
+  if (!c || datos.duenos[sig] !== b.pais) {
     b.mov = null;
     return;
   }
@@ -551,5 +671,6 @@ function actualizarDia() {
     ejercito.manoDeObra[b.pais] -= falta;
     b.moral = Math.min(1, b.moral + R().recuperacion.moral_por_dia);
   }
+  repartirCuerpos();
   avisar('dia');
 }

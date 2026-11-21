@@ -140,5 +140,9 @@
     "efectivos_por_100000_km2": 1500,
     "efectivos_maximos": 6000,
     "multiplicador_ciudad": 2.0
+  },
+  "_zona_comentario": "Operaciones con zona objetivo: después de cada provincia tomada, horas para reagruparse antes del combate siguiente (el defensor también trae refuerzos).",
+  "zona": {
+    "horas_reagrupar": 24
   }
 }

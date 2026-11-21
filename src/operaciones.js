@@ -53,13 +53,16 @@ function horasHasta(b, prov) {
 }
 
 // Plan con valores razonables para un objetivo: base de la plantilla rápida.
+// Si se pasan tropas elegidas, ataca solo con esas (y el eje es el que les queda más cerca);
+// si no, junta las brigadas libres más cercanas.
 export function planInicial(pais, objetivo, preferidas = []) {
   const ejes = ejesPosibles(pais, objetivo);
   const disponibles = brigadasDisponibles(pais);
-  const cuantasEn = (p) => disponibles.filter((b) => b.provincia === p).length;
-  const eje = ejes.sort((a, b) => cuantasEn(b) - cuantasEn(a))[0] ?? -1;
   let fuerzas = preferidas.filter((b) => disponibles.includes(b));
-  if (!fuerzas.length && eje >= 0) {
+  const cuantasEn = (p) => (fuerzas.length ? fuerzas : disponibles).filter((b) => b.provincia === p).length;
+  const lejania = (p) => fuerzas.reduce((s, b) => s + Math.min(24 * 60, horasHasta(b, p)), 0);
+  const eje = ejes.sort((a, b) => cuantasEn(b) - cuantasEn(a) || (fuerzas.length ? lejania(a) - lejania(b) : 0))[0] ?? -1;
+  if (!preferidas.length && eje >= 0) {
     const adyacentes = new Set(ejes);
     fuerzas = disponibles
       .map((b) => ({ b, h: adyacentes.has(b.provincia) ? 0 : horasHasta(b, eje) }))
@@ -78,6 +81,7 @@ export function planInicial(pais, objetivo, preferidas = []) {
     diasPreparacion: 3,
     artilleria: { preparacion: true, ruptura: true },
     rapida: false,
+    zona: [], // zona objetivo: después del primer objetivo se sigue solo hacia acá
     // Aviación: escuadrones propios libres que llegan al objetivo.
     aviacion: escuadronesDe(pais).filter((e) => !e.ocupado && avionesListos(e) > 0 && enAlcance(e, objetivo)).map((e) => e.id),
   };
@@ -391,6 +395,17 @@ function terminar(op, texto, tono = 'info') {
   avisar('cambio');
 }
 
+// Saca una brigada de su operación (para darle otra orden). Si la operación se queda sin
+// tropas, se suspende.
+export function sacarDeOperacion(b) {
+  const op = operacionPorId(b.operacion);
+  b.operacion = null;
+  if (!op || op.estado === 'terminada') return;
+  op.fuerzas = op.fuerzas.filter((id) => id !== b.id);
+  op.reservas = op.reservas.filter((id) => id !== b.id);
+  if (!op.fuerzas.length && !op.reservas.length) terminar(op, `Se suspendió el ataque sobre ${datos.provincias[objetivoActual(op)].nombre}: sus tropas tienen otra orden.`, 'info');
+}
+
 // El jugador corta la operación: las tropas se quedan donde están.
 export function cancelarOperacion(op) {
   if (op.estado === 'terminada') return;
@@ -563,7 +578,13 @@ function siguienteObjetivo(op) {
   const tomada = objetivoActual(op);
   const nombre = datos.provincias[tomada].nombre;
   if (!op.tomadas.includes(tomada)) op.tomadas.push(tomada);
-  const siguiente = op.objetivos[op.objetivoActual + 1];
+  let siguiente = op.objetivos[op.objetivoActual + 1];
+  if (siguiente === undefined && op.zona?.length) {
+    const r = proximoHaciaZona(op, tomada);
+    if (r.fin) { terminar(op, `Se tomó ${nombre}. ${r.fin}`, 'bueno'); return; }
+    op.objetivos.push(r.prov);
+    siguiente = r.prov;
+  }
   if (siguiente === undefined) {
     terminar(op, `Se tomó ${nombre}. ${op.tomadas.length > 1 ? `La operación terminó con ${op.tomadas.length} provincias tomadas.` : ''}`.trim(), 'bueno');
     return;
@@ -581,13 +602,37 @@ function siguienteObjetivo(op) {
   if (!ejes.length) { terminar(op, `Se tomó ${nombre}. No hay por dónde seguir al próximo objetivo.`, 'bueno'); return; }
   op.objetivoActual++;
   op.enemigo = datos.duenos[siguiente];
-  op.eje = ejes.includes(tomada) ? tomada : ejes[0];
+  op.eje = ejes.includes(tomada) ? tomada : ejes.sort((a, b) => atacantesCerca(op, b) - atacantesCerca(op, a))[0];
   op.calidad = calcularCalidad({ ...op, objetivos: [siguiente] });
-  op.horasPreparacion = 0;
+  // Antes de cada combate nuevo hay que reagruparse (y el enemigo tiene tiempo de reaccionar).
+  op.horasPreparacion = op.zona?.length ? C().zona.horas_reagrupar : 0;
   op.estado = 'reuniendo';
   reunir(op);
   mensaje(`Se tomó ${nombre}. Las tropas siguen hacia ${datos.provincias[siguiente].nombre}.`, 'bueno', op.pais, 'aviso');
   avisar('cambio');
+}
+
+const distancia = (a, b) => {
+  const p = datos.provincias[a].centroPos;
+  const q = datos.provincias[b].centroPos;
+  return distanciaKm(p.x, p.y, q.x, q.y);
+};
+const atacantesCerca = (op, prov) => [...fuerzasDe(op), ...reservasDe(op)].filter((b) => b.provincia === prov).length;
+
+// Próximo paso hacia la zona objetivo: una provincia enemiga pegada a la propia, de la zona
+// si se puede, y si no la que más acerca a lo que falta tomar.
+function proximoHaciaZona(op, desde) {
+  const falta = op.zona.filter((p) => datos.duenos[p] !== op.pais && enGuerra(op.pais, datos.duenos[p]));
+  if (!falta.length) return { fin: 'Se tomó toda la zona objetivo.' };
+  const cerca = (p) => Math.min(...falta.map((z) => distancia(p, z)));
+  const ahora = cerca(desde);
+  const candidatas = datos.provincias.map((p) => p.indice)
+    .filter((i) => datos.duenos[i] !== op.pais && enGuerra(op.pais, datos.duenos[i]) && ejesPosibles(op.pais, i).length)
+    .filter((i) => falta.includes(i) || cerca(i) < ahora)
+    .map((i) => ({ i, puntaje: (falta.includes(i) ? 0 : 1e6) + cerca(i) + 0.3 * distancia(desde, i) }))
+    .sort((a, b) => a.puntaje - b.puntaje);
+  if (!candidatas.length) return { fin: 'No hay por dónde seguir hacia la zona objetivo.' };
+  return { prov: candidatas[0].i };
 }
 
 export function operacionesActivas(pais) {

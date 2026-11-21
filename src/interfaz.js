@@ -8,7 +8,7 @@ import {
   textoFecha, textoFechaCorta, textoHora, textoZona,
 } from './tiempo.js';
 import {
-  ejercito, tipos, enGuerra, enemigosDe, brigadaPorId, cuerpoPorId, costoBrigada, puedeReclutar,
+  ejercito, tipos, enGuerra, enemigosDe, brigadaPorId, cuerpoPorId, costoBrigada, puedeReclutar, brigadasDeCuerpo, cuerposDe,
   leyDe, horasRestantes, relevarGeneral, calcularRuta,
 } from './ejercito.js';
 import {
@@ -236,10 +236,50 @@ export function mostrarTropas(ids) {
       h('div', { class: 'barra-org', title: `Organización ${Math.round(b.organizacion * 100)} %` }, h('i', { style: `width:${Math.round(b.organizacion * 100)}%` }))),
     lista.length > 1 ? h('button', { type: 'button', class: 'quitar', title: 'Sacar de la selección', 'aria-label': 'Sacar de la selección', onclick: (ev) => { ev.stopPropagation(); acc.quitarDeSeleccion(b.id); } }, '×') : null,
   )));
-  $('tropas-cuerpos').replaceChildren(...cuerpos.map((c) => h('div', { class: 'cuerpo' },
-    h('span', {}, `${c.nombre}: ${c.general.nombre} `, h('span', { class: 'estrellas', title: `Experiencia ${c.general.experiencia} de 5` }, '★'.repeat(c.general.experiencia) + '☆'.repeat(5 - c.general.experiencia))),
-    h('button', { type: 'button', class: 'mini', onclick: () => { relevarGeneral(c); mostrarTropas(ids); } }, 'Relevar'))));
+  $('tropas-cuerpos').replaceChildren(seccionCuerpos(lista, cuerpos, ids));
   panel.hidden = false;
+}
+
+// Cuerpos de las tropas elegidas: elegir el cuerpo entero, formar uno, pasar, disolver, zona.
+function seccionCuerpos(lista, cuerpos, ids) {
+  const jugador = datos.escenario.pais_jugador;
+  const idsLista = lista.map((b) => b.id);
+  const unCuerpo = cuerpos.length === 1 && lista.every((b) => b.cuerpo === cuerpos[0].id) ? cuerpos[0] : null;
+  const entero = unCuerpo && brigadasDeCuerpo(unCuerpo.id).length === lista.length;
+  const estrellas = (g) => h('span', { class: 'estrellas', title: `Experiencia ${g.experiencia} de 5` }, '★'.repeat(g.experiencia) + '☆'.repeat(5 - g.experiencia));
+  const out = h('div', { class: 'cuerpos-elegidos' });
+  if (entero) {
+    const c = unCuerpo;
+    const enZona = acc.modoZona?.();
+    out.append(
+      h('div', { class: 'cuerpo' }, h('span', {}, h('b', {}, c.nombre), ` · ${c.general.nombre} `, estrellas(c.general)),
+        h('button', { type: 'button', class: 'mini', onclick: () => { relevarGeneral(c); mostrarTropas(ids); } }, 'Relevar')),
+      h('div', { class: 'rotulo', style: 'margin-top:8px' }, 'Zona de defensa'),
+      h('p', { class: 'nota' }, c.zona?.length
+        ? `Defiende ${c.zona.length} provincia(s): reparte sus brigadas solo, con más donde hay frontera con el enemigo.`
+        : 'Sin zona: las brigadas van adonde las mandes. Con una zona, se reparten solas entre esas provincias.'),
+      h('div', { class: 'acciones fila' },
+        enZona
+          ? h('button', { type: 'button', class: 'boton principal', onclick: () => acc.terminarZona() }, 'Listo')
+          : h('button', { type: 'button', class: 'boton', onclick: () => acc.empezarZona(c.id) }, c.zona?.length ? 'Cambiar la zona' : 'Asignar zona…'),
+        c.zona?.length && !enZona ? h('button', { type: 'button', class: 'boton', onclick: () => acc.borrarZona(c.id) }, 'Sacar la zona') : null,
+        h('button', { type: 'button', class: 'boton peligro', onclick: () => acc.disolverCuerpo(c.id) }, 'Disolver')));
+    return out;
+  }
+  for (const c of cuerpos) {
+    out.append(h('div', { class: 'cuerpo' },
+      h('span', {}, `${c.nombre} · ${c.general.nombre} `, estrellas(c.general)),
+      h('button', { type: 'button', class: 'mini', title: 'Elegir todas las brigadas del cuerpo', onclick: () => acc.elegirCuerpo(c.id) }, `Todo el cuerpo (${brigadasDeCuerpo(c.id).length})`)));
+  }
+  if (lista.some((b) => b.cuerpo == null)) out.append(h('div', { class: 'cuerpo' }, h('span', {}, `${lista.filter((b) => b.cuerpo == null).length} brigada(s) sin cuerpo`)));
+  const otros = cuerposDe(jugador);
+  out.append(h('div', { class: 'acciones fila' },
+    h('button', { type: 'button', class: 'boton', onclick: () => acc.formarCuerpo(idsLista) }, 'Formar un cuerpo nuevo'),
+    otros.length ? h('select', { 'aria-label': 'Pasar a un cuerpo', onchange: (ev) => { if (ev.target.value) acc.pasarACuerpo(idsLista, Number(ev.target.value)); } },
+      h('option', { value: '' }, 'Pasar al cuerpo…'),
+      ...otros.map((c) => h('option', { value: c.id }, `${c.nombre} (${brigadasDeCuerpo(c.id).length})`))) : null,
+    lista.some((b) => b.cuerpo != null) ? h('button', { type: 'button', class: 'mini', onclick: () => acc.sacarDeCuerpo(idsLista) }, 'Sacar del cuerpo') : null));
+  return out;
 }
 
 // ------------------------------------------------------------------ planificador de Operaciones
@@ -277,9 +317,14 @@ export function renderPlan() {
     .slice(0, 24);
 
   $('plan-titulo').textContent = `Operación sobre ${datos.provincias[objetivo].nombre}`;
-  $('plan-objetivos').replaceChildren(...plan.objetivos.map((o, k) => h('span', { class: 'objetivo' },
-    `${k + 1}. ${datos.provincias[o].nombre}`,
-    k > 0 ? h('button', { type: 'button', class: 'mini', 'aria-label': 'Quitar objetivo', onclick: () => { plan.objetivos.splice(k, 1); cambioPlan(); } }, '×') : null)));
+  plan.zona ??= [];
+  $('plan-objetivos').replaceChildren(
+    h('div', { class: 'objetivos' }, h('span', { class: 'objetivo' }, `Primero: ${datos.provincias[objetivo].nombre}`)),
+    plan.zona.length ? h('div', { class: 'zona-plan' },
+      h('div', { class: 'rotulo' }, `Zona objetivo · ${plan.zona.length} provincia(s)`),
+      h('div', { class: 'objetivos' }, ...plan.zona.map((o) => h('span', { class: 'objetivo zona' }, datos.provincias[o].nombre,
+        h('button', { type: 'button', class: 'mini', 'aria-label': `Sacar ${datos.provincias[o].nombre}`, onclick: () => { plan.zona = plan.zona.filter((x) => x !== o); cambioPlan(); } }, '×')))),
+      h('button', { type: 'button', class: 'mini', onclick: () => { plan.zona = []; cambioPlan(); } }, 'Borrar la zona')) : null);
 
   const selEje = $('plan-eje');
   selEje.replaceChildren(...ejes.map((j) => h('option', { value: j, selected: j === plan.eje }, `${datos.provincias[j].nombre} (${TERRENO[datos.provincias[j].terreno].toLowerCase()})`)));

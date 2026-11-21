@@ -36,6 +36,14 @@
 - Mensajes: `mensaje(texto, tono, pais, importancia)`. Sin importancia no se muestra; `'aviso'`
   es un renglón breve; un objeto `{titular, seccion, bajada}` sale como noticia del diario y pausa.
   Solo lo que amerite pausar va al diario.
-- Pasos 8 a 12: `disenador.js`, `marina.js`, `diplomacia.js` (relaciones, árbol nacional,
-  eventos, paz), `ia.js`, `partida.js` (guardar y cargar). Paneles: `panel_marina.js` (flota y
-  diálogos). Estado nuevo que haya que guardar tiene que sumarse en `partida.js`.
+- Pasos 8 a 12: `disenador.js`, `marina.js`, `diplomacia.js` (relaciones, acuerdos, árbol
+  nacional, decisiones, eventos, paz), `ia.js`, `partida.js` (guardar y cargar). Paneles:
+  `panel_marina.js` (flota y diálogos), `panel_arbol.js` (árbol en pantalla completa),
+  `iconos.js` (íconos del árbol y las decisiones). Estado nuevo que haya que guardar tiene que
+  sumarse en `partida.js`.
+- Árbol nacional vs. decisiones (decisión de Ignacio): el árbol (`data/arboles/<PAIS>.json`) es
+  uno por país para todas las épocas, con `hecho_antes_de` para lo que ya viene hecho; se hace
+  una cosa a la vez y tarda días. Las decisiones (`data/decisiones/<escenario>.json`) son de lo
+  que pasa en ese momento y se toman al instante.
+- Cuerpos: `formarCuerpo`, `pasarACuerpo`, `disolverCuerpo` y zona de defensa (`c.zona`, se
+  reparte sola cada día) en `ejercito.js`. Las marchas van solo por territorio propio.

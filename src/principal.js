@@ -2,6 +2,7 @@
 // las órdenes a las tropas y el dibujo.
 
 import { iniciarNoticias } from './noticias.js';
+import { iniciarArbol, abrirArbol, cerrarArbol, arbolAbierto, refrescarArbol } from './panel_arbol.js';
 import { datos, cargarDatos, provinciaEn } from './datos.js';
 import { Camara } from './camara.js';
 import { Mapa } from './mapa.js';
@@ -12,10 +13,12 @@ import {
 } from './tiempo.js';
 import {
   ejercito, generarEjercitos, actualizarHora, ordenarMovimiento, enemigosEn, enGuerra, declararGuerra,
+  cuerpoPorId, brigadasDeCuerpo, formarCuerpo, pasarACuerpo, sacarDeCuerpo, disolverCuerpo, alternarZonaCuerpo,
+  borrarZonaCuerpo, repartirCuerpo,
   reclutar, brigadaPorId, calcularRuta, mensaje,
 } from './ejercito.js';
 import {
-  operaciones, actualizarOperaciones, planInicial, lanzarOperacion, cancelarOperacion, ejesPosibles,
+  operaciones, actualizarOperaciones, planInicial, lanzarOperacion, cancelarOperacion, sacarDeOperacion, ejesPosibles,
 } from './operaciones.js';
 import {
   iniciarInterfaz, actualizarReloj, actualizarResumen, mostrarCursor, mostrarProvincia, mostrarTropas,
@@ -87,6 +90,7 @@ function dibujar() {
   ctx.fillRect(0, 0, camara.ancho, camara.alto);
   const z = camara.zoom * dpr;
   ctx.setTransform(z, 0, 0, z, dpr * (camara.ancho / 2 - camara.x * camara.zoom), dpr * (camara.alto / 2 - camara.y * camara.zoom));
+  mapa.resaltadas = zonasVisibles();
   mapa.dibujar(ctx, camara, posicionSol());
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dibujarEtiquetas(ctx, camara);
@@ -106,6 +110,30 @@ function dibujar() {
     ctx.strokeRect(x + 0.5, y + 0.5, Math.abs(c.x1 - c.x0), Math.abs(c.y1 - c.y0));
     ctx.setLineDash([]);
   }
+}
+
+// Cuerpo elegido entero (todas sus brigadas y nada más), o null.
+function cuerpoElegido() {
+  const lista = tropasElegidas();
+  if (!lista.length) return null;
+  const id = lista[0].cuerpo;
+  if (id == null || lista.some((b) => b.cuerpo !== id)) return null;
+  return brigadasDeCuerpo(id).length === lista.length ? cuerpoPorId(id) : null;
+}
+
+// Zonas a resaltar en el mapa: la del cuerpo que se edita o se eligió, y las de los planes.
+function zonasVisibles() {
+  const z = [];
+  const c = estado.modo === 'zona' ? cuerpoPorId(estado.cuerpoZona) : cuerpoElegido();
+  if (c?.zona?.length) z.push({ provincias: c.zona, color: '226, 196, 120' });
+  const plan = planActual();
+  if (plan?.zona?.length) z.push({ provincias: plan.zona, color: '214, 72, 52', rayado: true });
+  for (const op of operaciones.lista) {
+    if (op.pais === jugador && op.estado !== 'terminada' && op.zona?.length) {
+      z.push({ provincias: op.zona.filter((p) => datos.duenos[p] !== jugador), color: '214, 72, 52', rayado: true, opacidad: 0.12 });
+    }
+  }
+  return z;
 }
 
 // El círculo de alcance: el del escuadrón elegido, o el que se muestra desde un panel.
@@ -141,6 +169,7 @@ function fijarModo(modo) {
     blanco: 'Elegí la provincia enemiga a atacar desde el aire · Esc para cancelar',
     base: 'Elegí una provincia tuya con base aérea · Esc para cancelar',
     objetivo: 'Elegí la provincia enemiga a atacar · Esc para cancelar',
+    zona: `Zona de defensa del ${cuerpoPorId(estado.cuerpoZona)?.nombre ?? 'cuerpo'}: tocá provincias tuyas para sumarlas o sacarlas · Esc o Listo para terminar`,
     plan: null,
     normal: null,
   }[modo]);
@@ -186,12 +215,14 @@ function elegirTropas(ids, sumar) {
 }
 
 function soltarTodo() {
+  if (arbolAbierto()) { cerrarArbol(); return; }
   if (!document.getElementById('ayuda').hidden) { document.getElementById('ayuda').hidden = true; return; }
   if (!document.getElementById('menu-partida').hidden) { document.getElementById('menu-partida').hidden = true; return; }
   if (paqueteActual()) { cerrarPaquete(); return; }
   if (paisAbierto()) { cerrarPais(); return; }
   if (estado.alcanceFijo) { estado.alcance = null; estado.alcanceFijo = false; marcar(); return; }
   if (estado.modo === 'plan') { cerrarPlan(); fijarModo('normal'); return; }
+  if (estado.modo === 'zona') { acciones.terminarZona(); return; }
   if (estado.modo !== 'normal') { fijarModo('normal'); return; }
   if (estado.seleccion.size || estado.escuadron != null || estado.flota != null) {
     estado.seleccion.clear();
@@ -207,8 +238,14 @@ function soltarTodo() {
 
 const tropasElegidas = () => [...estado.seleccion].map(brigadaPorId).filter(Boolean);
 
+// Una orden nueva saca a las tropas de la operación en la que estaban.
+function liberarElegidas() {
+  for (const b of tropasElegidas()) if (b.operacion) sacarDeOperacion(b);
+}
+
 function moverElegidas(destino) {
   const errores = [];
+  liberarElegidas();
   for (const b of tropasElegidas()) {
     const e = ordenarMovimiento(b, destino);
     if (e) errores.push(e);
@@ -221,9 +258,14 @@ function moverElegidas(destino) {
 function ordenSobre(destino) {
   if (destino >= 0 && estado.escuadron != null) { ordenAerea(destino); return; }
   if (destino < 0 || !estado.seleccion.size) return;
-  if (enemigosEn(jugador, destino).length) {
-    const plan = planInicial(jugador, destino, tropasElegidas());
-    if (plan.eje < 0) { mensaje('Para atacar esa provincia tiene que limitar con una provincia tuya.', 'malo', jugador, 'aviso'); return; }
+  // Provincia enemiga (con tropas o sin ellas): ataque rápido con las tropas elegidas.
+  if (datos.duenos[destino] !== jugador && enGuerra(jugador, datos.duenos[destino])) {
+    if (!ejesPosibles(jugador, destino).length) { mensaje('Para atacar esa provincia tiene que limitar con una provincia tuya.', 'malo', jugador, 'aviso'); return; }
+    const listas = tropasElegidas().filter((b) => !b.formacion);
+    if (!listas.length) { mensaje('Las tropas elegidas todavía están en formación.', 'malo', jugador, 'aviso'); return; }
+    liberarElegidas();
+    const plan = planInicial(jugador, destino, listas);
+    if (plan.eje < 0 || !plan.fuerzas.length) { mensaje('Las tropas elegidas no pueden llegar a atacar esa provincia.', 'malo', jugador, 'aviso'); return; }
     plan.rapida = true;
     plan.diasPreparacion = 0;
     plan.artilleria = { preparacion: false, ruptura: true, explotacion: false };
@@ -271,13 +313,15 @@ function abrirPlanSobre(objetivo, preferidas = tropasElegidas()) {
 function clicEnPlan(i) {
   const plan = planActual();
   if (!plan || i < 0) return;
-  const k = plan.objetivos.indexOf(i);
-  if (k > 0) plan.objetivos.splice(k, 1);
-  else if (k < 0 && enGuerra(jugador, datos.duenos[i])) {
-    const ultimo = plan.objetivos.at(-1);
-    if (datos.provincias[ultimo].conexiones.some((c) => c.j === i)) plan.objetivos.push(i);
-    else mensaje('Los objetivos siguientes tienen que ir pegados uno al otro.', 'malo', jugador, 'aviso');
+  plan.zona ??= [];
+  if (i === plan.objetivos[0]) return;
+  if (datos.duenos[i] !== jugador && enGuerra(jugador, datos.duenos[i])) {
+    // Provincia enemiga: entra o sale de la zona objetivo.
+    const k = plan.zona.indexOf(i);
+    if (k >= 0) plan.zona.splice(k, 1);
+    else plan.zona.push(i);
   } else if (ejesPosibles(jugador, plan.objetivos[0]).includes(i)) plan.eje = i;
+  else if (datos.duenos[i] !== jugador) mensaje('Solo se pueden marcar provincias de países con los que estás en guerra.', 'malo', jugador, 'aviso');
   renderPlan();
   marcar();
 }
@@ -309,6 +353,33 @@ const acciones = {
   },
   planear: (prov) => abrirPlanSobre(prov),
   cancelarOperacion: (op) => { cancelarOperacion(op); refrescarPaneles(); },
+  abrirArbol: () => abrirArbol(),
+  refrescarPais: () => refrescarPais(),
+  // Cuerpos
+  elegirCuerpo: (id) => { cerrarPais(); elegirTropas(brigadasDeCuerpo(id).map((b) => b.id)); const b = brigadasDeCuerpo(id)[0]; if (b) acciones.centrarEn(b.provincia); },
+  formarCuerpo: (ids) => { const e = formarCuerpo(jugador, ids); if (e) mensaje(e, 'malo', jugador, 'aviso'); refrescarPaneles(); refrescarPais(); },
+  pasarACuerpo: (ids, id) => { const e = pasarACuerpo(ids, id); if (e) mensaje(e, 'malo', jugador, 'aviso'); refrescarPaneles(); refrescarPais(); },
+  sacarDeCuerpo: (ids) => { sacarDeCuerpo(ids); refrescarPaneles(); refrescarPais(); },
+  disolverCuerpo: (id) => { disolverCuerpo(id); refrescarPaneles(); refrescarPais(); },
+  empezarZona: (id) => {
+    cerrarPais();
+    estado.cuerpoZona = id;
+    if (!cuerpoElegido() || cuerpoElegido().id !== id) elegirTropas(brigadasDeCuerpo(id).map((b) => b.id));
+    fijarModo('zona');
+    refrescarPaneles();
+  },
+  terminarZona: () => {
+    const c = cuerpoPorId(estado.cuerpoZona);
+    fijarModo('normal');
+    if (c) {
+      repartirCuerpo(c);
+      if (c.zona.length) mensaje(`El ${c.nombre} defiende ${c.zona.length} provincia(s) y reparte sus brigadas solo.`, 'info', jugador, 'aviso');
+    }
+    estado.cuerpoZona = null;
+    refrescarPaneles();
+  },
+  borrarZona: (id) => { borrarZonaCuerpo(id); refrescarPaneles(); marcar(); },
+  modoZona: () => estado.modo === 'zona',
   // Ir a una batalla: centra el mapa y abre la ficha de la provincia con el detalle.
   verBatalla: (prov) => {
     estado.seleccion.clear();
@@ -453,6 +524,10 @@ function clic(p, boton, shift) {
     return;
   }
   if (estado.modo === 'plan') { clicEnPlan(prov); return; }
+  if (estado.modo === 'zona') {
+    if (prov >= 0 && datos.duenos[prov] === jugador) { alternarZonaCuerpo(estado.cuerpoZona, prov); refrescarPaneles(); marcar(); }
+    return;
+  }
   if (estado.modo === 'base') {
     fijarModo('normal');
     if (prov >= 0) ordenAerea(prov);
@@ -681,6 +756,7 @@ function alPasarHora() {
     horasDesdePanel = 0;
     refrescarPaneles();
     refrescarPais();
+    refrescarArbol();
     if (planActual()) renderPlan();
     if (paqueteActual()) renderPaquete();
   }
@@ -725,6 +801,7 @@ async function arrancar(guardado = {}) {
   tiempo.eventos.addEventListener('hora', alPasarHora);
   iniciarInterfaz(acciones);
   iniciarNoticias(acciones);
+  iniciarArbol(acciones);
   iniciarPanelPais(acciones);
   iniciarPanelAereo(acciones);
   iniciarPanelMarina(acciones);

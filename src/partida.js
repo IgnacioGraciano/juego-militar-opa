@@ -88,6 +88,14 @@ export function restaurar(texto, camara) {
   Object.assign(disenador, p.disenador);
   Object.assign(marina, p.marina);
   Object.assign(diplomacia, p.diplomacia);
+  // Partidas de antes del árbol único: lo en curso era un objeto por rama.
+  const a = diplomacia.arbol;
+  if (a.enCurso && !a.enCurso.id) a.enCurso = Object.values(a.enCurso)[0] ?? null;
+  if (a.enCurso && !datos.arbol?.nodos.some((n) => n.id === a.enCurso.id)) a.enCurso = null;
+  const inicio = datos.escenario.fecha_inicio ?? '1978-01-01';
+  for (const n of datos.arbol?.nodos ?? []) if (n.hecho_antes_de && n.hecho_antes_de <= inicio && !a.hechos.includes(n.id)) a.hechos.push(n.id);
+  diplomacia.decisiones ??= {};
+  diplomacia.marcas ??= [];
   if (camara && p.camara) {
     Object.assign(camara, p.camara);
     camara.zoomObjetivo = camara.zoom;

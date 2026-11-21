@@ -28,6 +28,7 @@ export const datos = {
   tanques: { modelos: {} },
   diplomacia: {},
   arbol: null, // árbol nacional del jugador
+  decisiones: [], // decisiones del escenario
   eventosEscenario: [], // eventos con fecha (data/eventos)
   aviones: { modelos: {}, proveedores: {} },
   trenes: [],
@@ -195,11 +196,17 @@ export async function cargarDatos(escenario = '1978') {
 
   // Escenario: dueños iniciales
   datos.escenario = esc;
-  // Árbol nacional del país del jugador (si existe para el escenario)
+  // Árbol nacional del país del jugador (uno por país, igual para todas las épocas)
   try {
-    datos.arbol = await leerJson(`data/arboles/${esc.pais_jugador}_${escenario}.json`);
+    datos.arbol = await leerJson(`data/arboles/${esc.pais_jugador}.json`);
   } catch {
     datos.arbol = null;
+  }
+  // Decisiones del escenario (instantáneas, aparecen según la fecha y lo que pasó)
+  try {
+    datos.decisiones = (await leerJson(`data/decisiones/${escenario}.json`)).decisiones;
+  } catch {
+    datos.decisiones = [];
   }
   // Provincias costeras de cada zona marítima
   for (const z of Object.values(datos.zonas)) {

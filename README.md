@@ -22,7 +22,7 @@ Orden de construcción del guion. Cada paso termina con algo que se puede probar
 | 7 | Economía, sectores y contratos | Hecho (4 sectores, contratos estatales y extranjeros, embargos, impuestos y gasto militar, repuestos) |
 | 8 | Diseñador de equipamiento | Hecho (variantes de aviones y tanques reales, puntos de diseño, reconversión) |
 | 9 | Marina básica | Hecho (zonas, flotas de 1978, misiones, combate en 3 pasos, bloqueo, desembarcos) |
-| 10 | Política, diplomacia y árbol de Argentina | Hecho (relaciones, justificación, tensión, voluntad, paz, mediación, árbol 1978, eventos) |
+| 10 | Política, diplomacia y árbol de Argentina | Hecho (relaciones, acuerdos, justificación, tensión, voluntad, paz, mediación, árbol nacional, decisiones, eventos) |
 | 11 | IA | Hecho (nivel Medio) |
 | 12 | Interfaz, sonido, guardar y cargar | Hecho salvo sonido (3 ranuras en el navegador y código de partida; noticias tipo diario) |
 
@@ -56,8 +56,11 @@ y abrir <http://localhost:8000>.
 | Escuadrón | Clic en su ficha (avión) en la base; clic derecho en otra base propia lo muda | Botones del panel |
 | Flota | Clic en su ficha en el mar; clic derecho en otra zona la mueve | Botones del panel |
 | Mover el mapa | Arrastrar con el botón derecho o del medio, o WASD | Arrastrar |
-| Mover tropas | Clic derecho en el destino | Botón Mover y tocar el destino |
-| Atacar ya (plantilla rápida) | Clic derecho en una provincia enemiga con tropas | Botón Atacar… |
+| Mover tropas | Clic derecho en una provincia tuya | Botón Mover y tocar el destino |
+| Atacar ya (plantilla rápida) | Clic derecho en una provincia enemiga (con o sin tropas): atacan solo las elegidas | Botón Atacar… |
+| Cuerpo entero | En el panel de tropas, "Todo el cuerpo"; ahí también formar, pasar, disolver y zona de defensa | Igual |
+| Zona objetivo de un plan | Con el plan abierto, clic en provincias enemigas | Tocar provincias |
+| Árbol nacional | Resumen del país → Abrir el árbol | Igual |
 | Planear una operación | Botón Atacar… o ficha de la provincia enemiga | Igual |
 | Ver un país (resumen, diplomacia, ejército, economía, suministro) | Clic en el país de la barra o de una ficha, o doble clic en una provincia | Tocar el nombre del país |
 | Mapa político / de suministro | V, o los botones de bandera y caja abajo a la derecha | Botones de abajo |
@@ -92,6 +95,19 @@ y abrir <http://localhost:8000>.
   experiencia del general. Todos los números están en `data/reglas/combate.json`
   y se ajustan probando.
 - **Guerra:** hace falta una justificación (pestaña Diplomacia del otro país).
+- **Ataque rápido:** clic derecho en cualquier provincia enemiga con tropas elegidas: atacan
+  solo esas, desde donde están. Una orden nueva saca a las tropas de la operación en la que
+  estaban. Para entrar en territorio enemigo siempre hay que pelear (también contra la
+  guarnición); las marchas van solo por territorio propio.
+- **Movimiento:** en territorio propio las tropas viajan por ruta (×3) y, si hay tren entre
+  las dos provincias, en tren (×2 más). En territorio enemigo, a pie o sobre orugas.
+- **Cuerpos:** se pueden formar con las brigadas elegidas, pasar brigadas de uno a otro,
+  sacarlas o disolver el cuerpo; elegirlo entero para moverlo junto; y darle una **zona de
+  defensa**: el cuerpo reparte solo sus brigadas entre esas provincias, con más donde hay
+  frontera con el enemigo, y se reacomoda cada día.
+- **Zona objetivo:** en el plan, además del primer objetivo, se marcan provincias enemigas.
+  Después de cada provincia tomada las tropas se reagrupan 24 h y siguen solas hacia la
+  zona, combate por combate, mientras llegue el suministro.
 - **Defensa territorial:** una provincia propia sin brigadas tiene una guarnición
   chica (más grande cuanto más grande la provincia, el doble en ciudades).
 - **Pendiente:** clima, sonido, subdividir las provincias más grandes.
@@ -149,9 +165,15 @@ python3 tools/construir_poder_militar.py
   aviones y barcos con íconos: al pasar el mouse se ve el detalle.
 - **Tanques:** se compran o fabrican por compañías de 10; al llegar reequipan a
   las brigadas blindadas y mecanizadas con el tanque más flojo.
-- **Árbol de Argentina 1978** (`data/arboles/ARG_1978.json`) con ramas Exterior y
-  Fuerzas Armadas, y eventos con fecha (`data/eventos/1978.json`): el laudo del
-  Beagle, el embargo de EE.UU., la noche del 21 de diciembre.
+- **Árbol nacional** (`data/arboles/ARG.json`): uno por país, igual para cualquier época;
+  lo anterior a la fecha de inicio ya viene hecho. Cinco ramas (Ejército, Fuerza Aérea,
+  Armada, Industria, Política exterior), una cosa a la vez, con requisitos y caminos que se
+  excluyen. Se ve en pantalla completa con íconos.
+- **Decisiones** (`data/decisiones/1978.json`): se toman al instante y aparecen cuando
+  corresponde (fecha, eventos, guerra): negociar en Puerto Montt, Operación Soberanía,
+  mediación papal, Mundial 78, Malvinas, granos a la URSS, movilizar reservistas, etc.
+- **Eventos con fecha** (`data/eventos/1978.json`): el laudo del Beagle, el embargo de
+  EE.UU., la noche del 21 de diciembre.
 - **Diseñador** (`data/reglas/disenador.json`, `data/tanques.json`): variantes de
   aviones (motor, armas, radar, tanques extra, blindaje, contramedidas) y tanques
   (cañón, motor, blindaje).

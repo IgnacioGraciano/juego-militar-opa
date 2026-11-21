@@ -33,6 +33,7 @@ export class Mapa {
   constructor() {
     this.relieve = null;
     this.seleccionada = -1;
+    this.resaltadas = []; // [{provincias: [índices], color: 'r, g, b', rayado}] zonas de cuerpos y de planes
     this.bajoCursor = -1;
     this.nocheActiva = true;
     this.vista = 'politica'; // 'politica' | 'suministro'
@@ -138,6 +139,19 @@ export class Mapa {
     if (this.seleccionada >= 0) {
       ctx.fillStyle = 'rgba(255, 250, 230, 0.3)';
       ctx.fill(datos.provincias[this.seleccionada].path, 'evenodd');
+    }
+
+    // Zonas resaltadas (zona de defensa de un cuerpo, zona objetivo de un plan)
+    for (const r of this.resaltadas) {
+      ctx.fillStyle = `rgba(${r.color}, ${r.opacidad ?? 0.24})`;
+      ctx.strokeStyle = `rgba(${r.color}, 0.95)`;
+      ctx.lineWidth = 1.8 * px;
+      ctx.setLineDash(r.rayado ? [6 * px, 4 * px] : []);
+      for (const i of r.provincias) {
+        ctx.fill(datos.provincias[i].path, 'evenodd');
+        ctx.stroke(datos.provincias[i].path);
+      }
+      ctx.setLineDash([]);
     }
 
     ctx.lineJoin = 'round';

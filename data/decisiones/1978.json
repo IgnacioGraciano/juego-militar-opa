@@ -1,0 +1,220 @@
+{
+ "_comentario": "Decisiones del escenario: se toman al instante y aparecen solo cuando corresponde (desde/hasta, requisitos). requiere_marca: algo que dejó un evento o decisión; requiere_decision: otra decisión tomada; excluye: si se tomó esa, esta no; repetible_dias: se puede volver a tomar después de esos días; costo: se paga al tomarla (fondos, divisas, estabilidad).",
+ "fuente": "Elaboración propia a partir de la historia del período 1978-1982. A verificar.",
+ "decisiones": [
+  {
+   "id": "negociar_puerto_montt",
+   "pais": "ARG",
+   "categoria": "beagle",
+   "nombre": "Negociar con Chile en Puerto Montt",
+   "texto": "Reuniones directas entre las dos cancillerías. Baja la tensión pero no resuelve el fondo.",
+   "icono": "apreton",
+   "desde": "1978-01-25",
+   "hasta": "1978-12-20",
+   "requiere_marca": "laudo_rechazado",
+   "efectos": {
+    "relacion": {
+     "CHL": 10
+    },
+    "tension": -3
+   }
+  },
+  {
+   "id": "operacion_soberania",
+   "pais": "ARG",
+   "categoria": "beagle",
+   "nombre": "Preparar la Operación Soberanía",
+   "texto": "Plan para ocupar las islas del Beagle. Da justificación de guerra contra Chile.",
+   "icono": "bandera",
+   "desde": "1978-06-01",
+   "hasta": "1978-12-21",
+   "requiere_marca": "laudo_rechazado",
+   "excluye": [
+    "mediacion_papal"
+   ],
+   "costo": {
+    "fondos": 30
+   },
+   "efectos": {
+    "justificacion": "CHL",
+    "relacion": {
+     "CHL": -20,
+     "BRA": -5,
+     "PER": 5
+    },
+    "tension": 10,
+    "voluntad": 5
+   }
+  },
+  {
+   "id": "mediacion_papal",
+   "pais": "ARG",
+   "categoria": "beagle",
+   "nombre": "Aceptar la mediación del Papa",
+   "texto": "El cardenal Samoré media entre los dos países. Cierra el reclamo del Beagle.",
+   "icono": "paloma",
+   "desde": "1978-12-22",
+   "hasta": "1979-12-31",
+   "requiere_marca": "laudo_rechazado",
+   "excluye": [
+    "operacion_soberania"
+   ],
+   "efectos": {
+    "relacion": {
+     "CHL": 30
+    },
+    "tension": -12,
+    "estabilidad": 3,
+    "fin_reclamo": "CHL"
+   }
+  },
+  {
+   "id": "mundial_78",
+   "pais": "ARG",
+   "categoria": "interior",
+   "nombre": "Mundial 78",
+   "texto": "La Copa del Mundo en casa: propaganda y fiesta popular.",
+   "icono": "estrella",
+   "desde": "1978-05-15",
+   "hasta": "1978-06-25",
+   "costo": {
+    "fondos": 20
+   },
+   "efectos": {
+    "estabilidad": 5,
+    "voluntad": 3
+   }
+  },
+  {
+   "id": "credito_externo",
+   "pais": "ARG",
+   "categoria": "interior",
+   "nombre": "Pedir un crédito externo",
+   "texto": "Divisas ya, a pagar después con estabilidad.",
+   "icono": "dinero",
+   "desde": "1978-01-01",
+   "repetible_dias": 365,
+   "efectos": {
+    "divisas": 300,
+    "estabilidad": -2
+   }
+  },
+  {
+   "id": "reclamo_malvinas_onu",
+   "pais": "ARG",
+   "categoria": "malvinas",
+   "nombre": "Reclamo por Malvinas en la ONU",
+   "texto": "Presión diplomática por las islas. Mejora la imagen en la región.",
+   "icono": "isla",
+   "desde": "1978-01-01",
+   "repetible_dias": 365,
+   "efectos": {
+    "relacion": {
+     "GBR": -3,
+     "BRA": 3,
+     "PER": 3,
+     "VEN": 3
+    }
+   }
+  },
+  {
+   "id": "negociar_malvinas",
+   "pais": "ARG",
+   "categoria": "malvinas",
+   "nombre": "Negociar con Gran Bretaña",
+   "texto": "Conversaciones sobre la soberanía de las islas.",
+   "icono": "apreton",
+   "desde": "1979-06-01",
+   "hasta": "1981-12-31",
+   "requiere_decision": "reclamo_malvinas_onu",
+   "excluye": [
+    "operacion_rosario"
+   ],
+   "efectos": {
+    "relacion": {
+     "GBR": 10
+    },
+    "tension": -2
+   }
+  },
+  {
+   "id": "operacion_rosario",
+   "pais": "ARG",
+   "categoria": "malvinas",
+   "nombre": "Operación Rosario",
+   "texto": "Recuperar las islas por la fuerza. Da justificación de guerra contra el Reino Unido.",
+   "icono": "isla",
+   "desde": "1982-01-01",
+   "hasta": "1982-12-31",
+   "excluye": [
+    "negociar_malvinas"
+   ],
+   "costo": {
+    "fondos": 40
+   },
+   "efectos": {
+    "justificacion": "GBR",
+    "tension": 8,
+    "voluntad": 6,
+    "relacion": {
+     "GBR": -25
+    }
+   }
+  },
+  {
+   "id": "granos_urss",
+   "pais": "ARG",
+   "categoria": "economia",
+   "nombre": "Vender granos a la URSS",
+   "texto": "Estados Unidos embarga los granos a los soviéticos: la Argentina no se suma y vende.",
+   "icono": "granos",
+   "desde": "1980-01-04",
+   "hasta": "1980-12-31",
+   "efectos": {
+    "divisas": 500
+   }
+  },
+  {
+   "id": "movilizar_reservas",
+   "pais": "ARG",
+   "categoria": "guerra",
+   "nombre": "Movilizar a los reservistas",
+   "texto": "Vuelven los conscriptos licenciados.",
+   "icono": "bandera",
+   "requiere_guerra": true,
+   "repetible_dias": 180,
+   "efectos": {
+    "mano_de_obra": 40000,
+    "estabilidad": -3
+   }
+  },
+  {
+   "id": "economia_de_guerra",
+   "pais": "ARG",
+   "categoria": "guerra",
+   "nombre": "Economía de guerra",
+   "texto": "Todo para el frente: más fondos militares, menos de todo lo demás.",
+   "icono": "fabrica",
+   "requiere_guerra": true,
+   "repetible_dias": 120,
+   "efectos": {
+    "fondos": 120,
+    "estabilidad": -4
+   }
+  },
+  {
+   "id": "llamado_patriotico",
+   "pais": "ARG",
+   "categoria": "guerra",
+   "nombre": "Llamado a la defensa nacional",
+   "texto": "Con territorio propio ocupado, el pueblo se une contra el invasor.",
+   "icono": "bandera",
+   "requiere_territorio_ocupado": true,
+   "repetible_dias": 120,
+   "efectos": {
+    "voluntad": 10,
+    "estabilidad": -1
+   }
+  }
+ ]
+}

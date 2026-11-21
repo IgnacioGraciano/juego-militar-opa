@@ -99,7 +99,23 @@ function fuerzas(pais, propio) {
         ...['servicio_militar', 'voluntarios'].map((k) => h('option', { value: k, selected: k === ley.clave }, leyes[k].nombre)))));
   }
   const cuerpos = ejercito.cuerpos.filter((x) => x.pais === pais).map((c) => ({ c, lista: brigadas.filter((b) => b.cuerpo === c.id) })).filter((x) => x.lista.length);
+  const sueltas = brigadas.filter((b) => b.cuerpo == null || !ejercito.cuerpos.some((c) => c.id === b.cuerpo));
+  if (sueltas.length) cuerpos.push({ c: null, lista: sueltas });
+  const filaBrigada = (b) => h('li', { class: propio ? 'clicable' : '', onclick: propio ? () => acc.elegirYCentrar(b.id) : null },
+    iconoUnidad(b.tipo, b.pais, tipos()[b.tipo].nombre),
+    h('div', { class: 'tropa' },
+      h('div', { class: 'tropa-nombre' }, b.nombre),
+      h('div', { class: 'tropa-datos' }, `${miles(b.efectivos)} h · ${datos.provincias[b.provincia].nombre} · ${estadoBrigada(b)}`),
+      h('div', { class: 'barra-org' }, h('i', { style: `width:${Math.round(b.organizacion * 100)}%` }))));
+  if (propio) tierra.push(h('p', { class: 'nota' }, 'Cada cuerpo se puede elegir entero en el mapa (y moverlo junto), recibir una zona de defensa donde se reparte solo, o disolverse. Para formar uno nuevo o pasar brigadas, elegilas en el mapa.'));
   tierra.push(h('div', { class: 'grupos' }, ...cuerpos.map(({ c, lista }) => {
+    if (!c) {
+      return grupo('cuerpo:sueltas', [
+        h('span', { class: 'grupo-titulo' }, h('b', {}, 'Brigadas sin cuerpo'), h('small', {}, `${lista.length} brigada(s)`)),
+      ],
+      propio ? h('div', { class: 'fila-controles' }, h('button', { type: 'button', class: 'mini', onclick: () => acc.formarCuerpo(lista.map((b) => b.id)) }, 'Formar un cuerpo con todas')) : null,
+      h('ul', { class: 'lista-tropas' }, ...lista.map(filaBrigada)));
+    }
     const porTipo = Object.keys(tipos()).map((t) => [t, lista.filter((b) => b.tipo === t).length]).filter(([, n]) => n);
     const org = lista.reduce((s, b) => s + b.organizacion, 0) / lista.length;
     return grupo(`cuerpo:${c.id}`, [
@@ -108,12 +124,12 @@ function fuerzas(pais, propio) {
       h('span', { class: 'grupo-barra', title: `Organización ${pct(org)}` }, medidor(org, org < 0.4 ? 'mal' : 'bien')),
     ],
     propio ? h('div', { class: 'cuerpo' }, h('span', {}, `General: ${c.general.nombre}`), h('button', { type: 'button', class: 'mini', onclick: () => { relevarGeneral(c); repintar(); } }, 'Relevar')) : null,
-    h('ul', { class: 'lista-tropas' }, ...lista.map((b) => h('li', { class: propio ? 'clicable' : '', onclick: propio ? () => acc.elegirYCentrar(b.id) : null },
-      iconoUnidad(b.tipo, b.pais, tipos()[b.tipo].nombre),
-      h('div', { class: 'tropa' },
-        h('div', { class: 'tropa-nombre' }, b.nombre),
-        h('div', { class: 'tropa-datos' }, `${miles(b.efectivos)} h · ${datos.provincias[b.provincia].nombre} · ${estadoBrigada(b)}`),
-        h('div', { class: 'barra-org' }, h('i', { style: `width:${Math.round(b.organizacion * 100)}%` })))))));
+    c.zona?.length ? h('small', { class: 'tenue' }, `Zona de defensa: ${c.zona.map((p) => datos.provincias[p].nombre).join(', ')}`) : null,
+    propio ? h('div', { class: 'fila-controles' },
+      h('button', { type: 'button', class: 'mini', onclick: () => acc.elegirCuerpo(c.id) }, 'Elegir en el mapa'),
+      h('button', { type: 'button', class: 'mini', onclick: () => acc.empezarZona(c.id) }, c.zona?.length ? 'Cambiar zona' : 'Zona de defensa…'),
+      h('button', { type: 'button', class: 'mini', onclick: () => acc.disolverCuerpo(c.id) }, 'Disolver')) : null,
+    h('ul', { class: 'lista-tropas' }, ...lista.map(filaBrigada)));
   })));
   if (propio) tierra.push(h('p', { class: 'nota' }, 'Se recluta desde la ficha de una provincia propia. Tocá una brigada para elegirla en el mapa.'));
   out.push(seccion('Tierra', ...tierra));

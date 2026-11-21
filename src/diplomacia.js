@@ -9,7 +9,8 @@ import {
   ejercito, enGuerra, enemigosDe, declararGuerra as abrirGuerra, mensaje, avisar,
 } from './ejercito.js';
 import { economiaDe } from './economia.js';
-import { recibirAviones } from './aviacion.js';
+import { recibirAviones, aviacion } from './aviacion.js';
+import { flotasDe, totalBarcos } from './marina.js';
 import { disenador, fijarTanque } from './disenador.js';
 import { tiempo, fechaLocal } from './tiempo.js';
 import { operaciones } from './operaciones.js';
@@ -20,7 +21,9 @@ export const diplomacia = {
   voluntad: {}, // país -> 0..100
   justificaciones: [], // {de, contra, horas, lista}
   reclamos: [], // {de, a, provincias, nombre}
-  arbol: { hechos: [], enCurso: {} }, // enCurso: rama -> {id, horas}
+  arbol: { hechos: [], enCurso: null }, // árbol nacional: lo hecho y lo que está en curso {id, horas, total}
+  decisiones: {}, // id -> hora en que se tomó (la última vez)
+  marcas: [], // cosas que dejaron eventos y decisiones (para habilitar otras)
   eventosVistos: [],
   inicioGuerra: {}, // "A|B" -> horas
   provinciasPerdidas: {}, // país -> cantidad
@@ -44,7 +47,11 @@ export function iniciarDiplomacia() {
   diplomacia.voluntad = {};
   for (const p of new Set(datos.duenos)) diplomacia.voluntad[p] = d.voluntad?.[p] ?? RP().voluntad.inicial;
   diplomacia.justificaciones = [];
-  diplomacia.arbol = { hechos: [], enCurso: {} };
+  // El árbol arranca más o menos avanzado según la época: lo anterior a la fecha ya está hecho.
+  const inicio = datos.escenario.fecha_inicio ?? '1978-01-01';
+  diplomacia.arbol = { hechos: (datos.arbol?.nodos ?? []).filter((n) => n.hecho_antes_de && n.hecho_antes_de <= inicio).map((n) => n.id), enCurso: null };
+  diplomacia.decisiones = {};
+  diplomacia.marcas = [];
   diplomacia.eventosVistos = [];
   diplomacia.inicioGuerra = {};
   diplomacia.provinciasPerdidas = {};
@@ -365,27 +372,93 @@ export function aplicarEfectos(pais, ef) {
   if (ef.sector && e) for (const [s, d] of Object.entries(ef.sector)) e.sectores[s] = Math.min(10, e.sectores[s] + d);
   if (ef.fin_reclamo) diplomacia.reclamos = diplomacia.reclamos.filter((r) => !(r.de === pais && r.a === ef.fin_reclamo));
   if (ef.nodo && !diplomacia.arbol.hechos.includes(ef.nodo)) diplomacia.arbol.hechos.push(ef.nodo);
+  if (ef.marca && !diplomacia.marcas.includes(ef.marca)) diplomacia.marcas.push(ef.marca);
+  if (ef.decision) diplomacia.decisiones[ef.decision] = tiempo.horas;
+  if (ef.fondos && e) e.fondosMilitares += ef.fondos;
+  if (ef.repuestos && e) e.repuestos += ef.repuestos;
+  if (ef.pilotos) { aviacion.pilotos[pais] ??= { reserva: 0, prisioneros: 0 }; aviacion.pilotos[pais].reserva += ef.pilotos; }
+  if (ef.barcos) {
+    const flota = flotasDe(pais).sort((x, y) => totalBarcos(y) - totalBarcos(x))[0];
+    if (flota) flota.barcos[ef.barcos.clase] = (flota.barcos[ef.barcos.clase] ?? 0) + ef.barcos.cantidad;
+  }
+  if (ef.acuerdo && !tieneAcuerdo(pais, ef.acuerdo.con, ef.acuerdo.tipo)) diplomacia.acuerdos.push({ tipo: ef.acuerdo.tipo, a: pais, b: ef.acuerdo.con, desde: tiempo.horas });
 }
 
-// ------------------------------------------------------------------ árbol nacional
+// ------------------------------------------------------------------ árbol nacional (una cosa a la vez)
 
 export function estadoNodo(n) {
   const a = diplomacia.arbol;
   if (a.hechos.includes(n.id)) return 'hecho';
-  if (Object.values(a.enCurso).some((c) => c.id === n.id)) return 'curso';
-  if ((n.excluye ?? []).some((x) => a.hechos.includes(x) || Object.values(a.enCurso).some((c) => c.id === x))) return 'bloqueado';
+  if (a.enCurso?.id === n.id) return 'curso';
+  if ((n.excluye ?? []).some((x) => a.hechos.includes(x) || a.enCurso?.id === x)) return 'cerrado';
   if (!(n.requiere ?? []).every((x) => a.hechos.includes(x))) return 'bloqueado';
+  if (n.requiere_alguno?.length && !n.requiere_alguno.some((x) => a.hechos.includes(x))) return 'bloqueado';
   return 'disponible';
 }
 
 export function empezarNodo(id) {
   const n = datos.arbol?.nodos.find((x) => x.id === id);
   if (!n) return 'No existe.';
-  if (estadoNodo(n) !== 'disponible') return 'No está disponible.';
-  if (diplomacia.arbol.enCurso[n.rama]) return 'Ya hay una decisión en curso en esa rama.';
-  diplomacia.arbol.enCurso[n.rama] = { id: n.id, horas: n.dias * 24, total: n.dias * 24 };
-  mensaje(`Empieza: ${n.nombre} (${n.dias} días).`, 'info', datos.arbol.pais);
+  if (estadoNodo(n) !== 'disponible') return 'Todavía no se puede.';
+  if (diplomacia.arbol.enCurso) return 'Ya hay algo en curso en el árbol: se hace una cosa a la vez.';
+  diplomacia.arbol.enCurso = { id: n.id, horas: n.dias * 24, total: n.dias * 24 };
   avisar('diplomacia');
+  return null;
+}
+
+// ------------------------------------------------------------------ decisiones (al instante)
+
+const hoyIso = () => fechaLocal().toISOString().slice(0, 10);
+const tomada = (id) => diplomacia.decisiones[id] != null;
+
+// Estado de una decisión para el país: 'oculta', 'espera' (repetible, todavía no), 'disponible'
+// o 'tomada'. También devuelve los días que faltan si está en espera.
+export function estadoDecision(d, pais = datos.escenario.pais_jugador) {
+  if (d.pais && d.pais !== pais) return { estado: 'oculta' };
+  const hoy = hoyIso();
+  if (d.desde && hoy < d.desde) return { estado: 'oculta' };
+  if (d.hasta && hoy > d.hasta) return { estado: tomada(d.id) ? 'tomada' : 'oculta' };
+  if (d.requiere_marca && !diplomacia.marcas.includes(d.requiere_marca)) return { estado: 'oculta' };
+  if (d.requiere_decision && !tomada(d.requiere_decision)) return { estado: 'oculta' };
+  if (d.requiere_nodo && !diplomacia.arbol.hechos.includes(d.requiere_nodo)) return { estado: 'oculta' };
+  if ((d.excluye ?? []).some(tomada)) return { estado: 'oculta' };
+  if (d.requiere_guerra && !enemigosDe(pais).length) return { estado: 'oculta' };
+  if (d.requiere_territorio_ocupado && !datos.provincias.some((p, i) => p.pais === pais && datos.duenos[i] !== pais)) return { estado: 'oculta' };
+  if (tomada(d.id)) {
+    if (!d.repetible_dias) return { estado: 'tomada' };
+    const faltan = Math.ceil((diplomacia.decisiones[d.id] + d.repetible_dias * 24 - tiempo.horas) / 24);
+    if (faltan > 0) return { estado: 'espera', dias: faltan };
+  }
+  return { estado: 'disponible' };
+}
+
+export function faltaParaDecision(d, pais = datos.escenario.pais_jugador) {
+  const e = economiaDe(pais);
+  const c = d.costo ?? {};
+  if (c.fondos && (e?.fondosMilitares ?? 0) < c.fondos) return `Hacen falta ${c.fondos} millones de fondos militares.`;
+  if (c.divisas && (e?.divisas ?? 0) < c.divisas) return `Hacen falta ${c.divisas} millones en divisas.`;
+  return null;
+}
+
+export function decisionesVisibles(pais = datos.escenario.pais_jugador) {
+  return (datos.decisiones ?? []).map((d) => ({ d, ...estadoDecision(d, pais) })).filter((x) => x.estado === 'disponible' || x.estado === 'espera');
+}
+
+export function tomarDecision(id, pais = datos.escenario.pais_jugador) {
+  const d = (datos.decisiones ?? []).find((x) => x.id === id);
+  if (!d) return 'No existe.';
+  if (estadoDecision(d, pais).estado !== 'disponible') return 'Ahora no se puede.';
+  const falta = faltaParaDecision(d, pais);
+  if (falta) return falta;
+  const e = economiaDe(pais);
+  if (d.costo?.fondos && e) e.fondosMilitares -= d.costo.fondos;
+  if (d.costo?.divisas && e) e.divisas -= d.costo.divisas;
+  if (d.costo?.estabilidad && e) e.estabilidad = limitar(e.estabilidad - d.costo.estabilidad, 0, 100);
+  diplomacia.decisiones[d.id] = tiempo.horas;
+  aplicarEfectos(pais, d.efectos);
+  mensaje(`Decisión tomada: ${d.nombre}.`, 'bueno', pais, 'aviso');
+  avisar('diplomacia');
+  avisar('cambio');
   return null;
 }
 
@@ -404,14 +477,14 @@ export function actualizarHoraDiplomacia() {
     }
   }
   const a = diplomacia.arbol;
-  for (const [rama, c] of Object.entries(a.enCurso)) {
-    c.horas--;
-    if (c.horas > 0) continue;
-    delete a.enCurso[rama];
-    const n = datos.arbol.nodos.find((x) => x.id === c.id);
-    a.hechos.push(n.id);
-    aplicarEfectos(datos.arbol.pais, n.efectos);
-    mensaje(`Listo: ${n.nombre}.`, 'bueno', datos.arbol.pais);
+  if (a.enCurso && --a.enCurso.horas <= 0) {
+    const n = datos.arbol.nodos.find((x) => x.id === a.enCurso.id);
+    a.enCurso = null;
+    if (n) {
+      a.hechos.push(n.id);
+      aplicarEfectos(datos.arbol.pais, n.efectos);
+      mensaje(`Árbol nacional: se completó "${n.nombre}". Ya se puede elegir lo siguiente.`, 'bueno', datos.arbol.pais, 'aviso');
+    }
     avisar('diplomacia');
     avisar('cambio');
   }
@@ -439,6 +512,8 @@ export function actualizarDiaDiplomacia() {
   for (const ev of datos.eventosEscenario) {
     if (diplomacia.eventosVistos.includes(ev.id) || ev.fecha > hoy) continue;
     if (ev.requiere_nodo && !diplomacia.arbol.hechos.includes(ev.requiere_nodo)) continue;
+    if (ev.requiere_decision && !tomada(ev.requiere_decision)) continue;
+    if (ev.requiere_marca && !diplomacia.marcas.includes(ev.requiere_marca)) continue;
     diplomacia.eventosVistos.push(ev.id);
     if (ev.pais === datos.escenario.pais_jugador) avisar('evento', ev);
     else aplicarEfectos(ev.pais, ev.opciones[0].efectos);
