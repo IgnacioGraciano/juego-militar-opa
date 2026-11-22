@@ -41,6 +41,14 @@ python3 tools/servidor_local.py
 
 y abrir <http://localhost:8000>.
 
+Para jugar desde la compu sin internet ni servidor, se arma un solo archivo:
+
+```bash
+python3 tools/empaquetar.py
+```
+
+Deja `build/sudamerica1978.html` (unos 3,5 MB), que se abre con doble clic.
+
 ### Controles
 
 | Acción | Mouse / teclado | Celular |
