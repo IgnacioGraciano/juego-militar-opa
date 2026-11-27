@@ -13,7 +13,7 @@ Orden de construcción del guion. Cada paso termina con algo que se puede probar
 
 | Paso | Qué | Estado |
 |---|---|---|
-| 1 | Mapa: relieve, provincias, zoom, cámara | Hecho |
+| 1 | Mapa: relieve, provincias, zoom, cámara | Hecho (320 territorios: las provincias grandes partidas según su tamaño) |
 | 2 | Tiempo: pausa y velocidades | Hecho (con día y noche; el clima queda pendiente) |
 | 3 | Brigadas: crear, mover, mostrar en el mapa | Hecho (4 tipos, cuerpos con general, mano de obra) |
 | 4 | Combate y Operaciones básicas | Hecho (plan, calidad, combate continuo, predicción) |
@@ -116,6 +116,15 @@ Deja `build/sudamerica1978.html` (unos 3,5 MB), que se abre con doble clic.
 - **Zona objetivo:** en el plan, además del primer objetivo, se marcan provincias enemigas.
   Después de cada provincia tomada las tropas se reagrupan 24 h y siguen solas hacia la
   zona, combate por combate, mientras llegue el suministro.
+- **Territorios:** las provincias grandes están partidas en territorios de tamaño parecido
+  (una parte cada ~75.000 km², hasta 6); si la provincia mezcla cordillera y llano, el corte
+  sigue el pie de la cordillera (Mendoza Oeste es montaña y Mendoza Este, llanura). Cada
+  territorio tiene su terreno, sus vecinos, su guarnición y su dueño; las tropas se asignan
+  por territorio. Atacar un territorio desde varios vecinos a la vez da +10 % por cada lado
+  extra (hasta +20 %).
+- **Barra del ejército:** abajo en el mapa, una tarjeta por cuerpo con sus brigadas, su
+  organización y qué está haciendo. Clic: elegir el cuerpo entero (Mayús suma); doble clic:
+  ir hasta él; "+": formar un cuerpo con lo elegido.
 - **Defensa territorial:** una provincia propia sin brigadas tiene una guarnición
   chica (más grande cuanto más grande la provincia, el doble en ciudades).
 - **Pendiente:** clima, sonido, subdividir las provincias más grandes.
@@ -171,12 +180,17 @@ python3 tools/construir_poder_militar.py
   (tierra, aire por modelo y mar; producir y comprar en cuatro pasos; diseño),
   Economía y Suministro. La barra de arriba muestra mano de obra, brigadas,
   aviones y barcos con íconos: al pasar el mouse se ve el detalle.
+- **Industria:** en Economía cada sector muestra lo que da en números (equipo, repuestos,
+  tanques, aviones y barcos propios por mes, puntos de diseño y crecimiento del PBI) y lo
+  que daría con un nivel más. Los astilleros fabrican barcos (más nivel, barcos más grandes).
 - **Tanques:** se compran o fabrican por compañías de 10; al llegar reequipan a
   las brigadas blindadas y mecanizadas con el tanque más flojo.
-- **Árbol nacional** (`data/arboles/ARG.json`): uno por país, igual para cualquier época;
-  lo anterior a la fecha de inicio ya viene hecho. Cinco ramas (Ejército, Fuerza Aérea,
-  Armada, Industria, Política exterior), una cosa a la vez, con requisitos y caminos que se
-  excluyen. Se ve en pantalla completa con íconos.
+- **Árbol nacional** (`data/arboles/ARG.json`): uno por país, igual para cualquier época,
+  con 238 cosas reales de 1946 a 2026 en nueve ramas (Ejército, Fuerza Aérea, Armada,
+  Industria de defensa, Ciencia y tecnología, Economía, Política exterior, Política interna,
+  Malvinas y Antártida). Lo anterior a la fecha de inicio ya viene hecho; lo que todavía no
+  existe (el Pampa, ARSAT, los F-16) tiene fecha "desde". Una cosa a la vez, con requisitos
+  y caminos que se excluyen. Se ve en pantalla completa con íconos y atajos por rama.
 - **Decisiones** (`data/decisiones/1978.json`): se toman al instante y aparecen cuando
   corresponde (fecha, eventos, guerra): negociar en Puerto Montt, Operación Soberanía,
   mediación papal, Mundial 78, Malvinas, granos a la URSS, movilizar reservistas, etc.

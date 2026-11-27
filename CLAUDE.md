@@ -47,3 +47,14 @@
   que pasa en ese momento y se toman al instante.
 - Cuerpos: `formarCuerpo`, `pasarACuerpo`, `disolverCuerpo` y zona de defensa (`c.zona`, se
   reparte sola cada día) en `ejercito.js`. Las marchas van solo por territorio propio.
+  `barra_ejercito.js`: barra de cuerpos abajo del mapa.
+- Territorios: `datos.provincias` son territorios (las provincias grandes partidas por el
+  generador, `subdivision` en `tools/config_mapa.json`). Cada uno tiene `provincia` (id de la
+  provincia madre) y `provincia_nombre`; `datos.territoriosDe` y `datos.madres` agrupan.
+  `datos.indiceProvincia` también acepta el id de la provincia madre (da su primer territorio).
+- Dibujo: la base del mapa (relieve, colores, bordes, nombres) se guarda en un lienzo aparte y
+  solo se rehace si cambia la cámara o `mapa.claveBase()` (sube `mapa.version` al cambiar un
+  dueño). Lo que cambia con el tiempo va en `mapa.dibujarEncima` o en `unidades.js`.
+- Para jugar sin internet: `python3 tools/empaquetar.py` arma `build/sudamerica1978.html`.
+- Árbol: la ubicación de cada cosa se calcula sola (`disponer` en `panel_arbol.js`); `desde`
+  bloquea hasta esa fecha. Modelos de avión/tanque con `desde` no aparecen antes de ese año.
