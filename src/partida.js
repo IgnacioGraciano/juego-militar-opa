@@ -12,7 +12,8 @@ import { disenador } from './disenador.js';
 import { marina, calcularControl } from './marina.js';
 import { diplomacia } from './diplomacia.js';
 
-const VERSION = 1;
+// 2: mapa con territorios (las partidas de antes tienen otra cantidad de provincias).
+const VERSION = 2;
 const PREFIJO = 'sudamerica1978_ranura_';
 
 // JSON con Map, Set, Float32Array y referencias a escuadrones (en los vuelos).
@@ -62,7 +63,9 @@ export const serializar = (camara) => JSON.stringify(capturar(camara), reemplaza
 // Vuelve a poner el estado guardado en todos los módulos.
 export function restaurar(texto, camara) {
   const p = JSON.parse(texto, revivir);
-  if (p.version !== VERSION) throw new Error('La partida es de otra versión del juego.');
+  if (p.version !== VERSION || p.duenos?.length !== datos.duenos.length) {
+    throw new Error('La partida es de una versión anterior del juego (con otro mapa) y no se puede cargar.');
+  }
   for (let i = 0; i < datos.duenos.length; i++) {
     datos.duenos[i] = p.duenos[i];
     datos.provincias[i].pais = p.paisOriginal[i];
@@ -129,7 +132,11 @@ export function guardarEnRanura(n, camara) {
 export function cargarRanura(n, camara) {
   const r = leerRanura(n);
   if (!r) return 'La ranura está vacía.';
-  restaurar(r.datos, camara);
+  try {
+    restaurar(r.datos, camara);
+  } catch (e) {
+    return e.message;
+  }
   return null;
 }
 
