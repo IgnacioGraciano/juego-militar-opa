@@ -320,6 +320,39 @@
   .barra-rel { position: relative; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
   .barra-rel i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 
+  /* Barra del ejército (abajo, una tarjeta por cuerpo) */
+  #barra-ejercito { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--margen) + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 6px; max-width: min(820px, calc(100% - 2 * 400px - 40px)); z-index: 2; pointer-events: none; }
+  #barra-ejercito > * { pointer-events: auto; }
+  .barra-ejercito-asa { flex: none; align-self: stretch; writing-mode: vertical-rl; transform: rotate(180deg); font: 600 11px var(--f-rotulo); letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); background: var(--panel); border: 1px solid var(--borde); border-radius: 5px; padding: 6px 3px; cursor: pointer; }
+  .barra-ejercito-asa:hover { color: var(--texto); border-color: var(--bronce); }
+  .barra-ejercito-tarjetas { display: flex; gap: 6px; overflow-x: auto; padding: 2px; scrollbar-width: thin; }
+  .cuerpo-tarjeta { flex: none; display: grid; gap: 3px; width: 128px; padding: 6px 8px 7px; text-align: left; color: var(--texto); background: var(--panel); border: 1px solid var(--borde); border-top: 3px solid var(--apagado); border-radius: 5px; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+  .cuerpo-tarjeta:hover { border-color: var(--bronce); }
+  .cuerpo-tarjeta.elegida { border-color: var(--bronce-claro); background: color-mix(in srgb, var(--bronce) 16%, var(--panel-solido)); }
+  .cuerpo-tarjeta.combate { border-top-color: var(--peligro); }
+  .cuerpo-tarjeta.operacion, .cuerpo-tarjeta.marcha { border-top-color: var(--bronce); }
+  .cuerpo-tarjeta.zona { border-top-color: var(--bien); }
+  .ct-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+  .ct-cabeza b { font: 600 13px var(--f-rotulo); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ct-cabeza .estrellas { font-size: 9px; }
+  .ct-tipos { display: flex; flex-wrap: wrap; gap: 3px; min-height: 16px; }
+  .ct-tipo { display: inline-flex; align-items: center; gap: 1px; }
+  .ct-tipo .simbolo { width: 20px; height: 13px; }
+  .ct-tipo i { font: 500 10.5px var(--f-dato); font-style: normal; color: var(--tenue); }
+  .ct-org { display: block; height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+  .ct-org i { display: block; height: 100%; background: var(--bien); }
+  .ct-estado { font-size: 11px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cuerpo-tarjeta.combate .ct-estado { color: var(--peligro-claro); }
+  .cuerpo-tarjeta.nuevo { width: 86px; place-items: center; border-style: dashed; border-top-width: 1px; color: var(--bronce-claro); }
+  .cuerpo-tarjeta.nuevo b { font: 600 22px var(--f-rotulo); line-height: 1; }
+  .cuerpo-tarjeta.nuevo small { font-size: 11px; text-align: center; color: var(--tenue); }
+  #juego:has(#barra-ejercito .barra-ejercito-tarjetas) :is(#avisos, #cursor) { bottom: calc(var(--margen) + 96px + env(safe-area-inset-bottom, 0px)); }
+  #juego:has(#arbol:not([hidden])) #barra-ejercito { display: none; }
+  @media (max-width: 1100px) {
+    #barra-ejercito { left: var(--margen); transform: none; max-width: calc(100% - 2 * var(--margen) - 90px); }
+    #juego:has(:is(#ficha, #tropas, #escuadron, #flota, #pais, #plan, #paquete):not([hidden])) #barra-ejercito { display: none; }
+  }
+
   /* Grupos desplegables (cuerpos, modelos de avión) */
   .grupos { display: grid; gap: 4px; margin-top: 10px; }
   .grupo { border-radius: 5px; background: var(--superficie); }
@@ -687,6 +720,8 @@
   </header>
 
   <div id="lista-operaciones" class="panel" hidden></div>
+
+  <nav id="barra-ejercito" aria-label="Barra del ejército"></nav>
 
   <div id="vistas" class="panel vistas" role="group" aria-label="Vista del mapa">
     <button type="button" data-vista="politica" aria-pressed="true" title="Mapa político (V)" aria-label="Mapa político">

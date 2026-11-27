@@ -33,7 +33,9 @@ export class Mapa {
   constructor() {
     this.relieve = null;
     this.seleccionada = -1;
-    this.resaltadas = []; // [{provincias: [índices], color: 'r, g, b', rayado}] zonas de cuerpos y de planes
+    this.resaltadas = [];
+    this.version = 0; // sube cuando cambia un dueño (hay que redibujar la base)
+    this.versionSuministro = 0; // sube cuando cambia el suministro (vista de suministro) // [{provincias: [índices], color: 'r, g, b', rayado}] zonas de cuerpos y de planes
     this.bajoCursor = -1;
     this.nocheActiva = true;
     this.vista = 'politica'; // 'politica' | 'suministro'
@@ -59,6 +61,7 @@ export class Mapa {
 
   // Arma los caminos que dependen de los dueños. Llamar al iniciar y cuando cambia un dueño.
   reconstruir() {
+    this.version = (this.version ?? 0) + 1;
     this._caminosPais.clear();
     datos.provincias.forEach((p, i) => {
       const dueno = datos.duenos[i];
@@ -86,7 +89,20 @@ export class Mapa {
     this._riosPorGrosor = grupos;
   }
 
+  // El mapa en dos partes: la base (relieve, colores, ríos, bordes), que se guarda en una
+  // imagen mientras no se mueva la cámara ni cambie un dueño, y lo de encima (provincia
+  // elegida, zonas resaltadas, noche), que se dibuja en cada cuadro.
   dibujar(ctx, camara, solPos) {
+    this.dibujarBase(ctx, camara);
+    this.dibujarEncima(ctx, camara, solPos);
+  }
+
+  // Cambia cada vez que la base tiene que volver a dibujarse.
+  claveBase() {
+    return `${this.version}|${this.vista}|${this.vista === 'suministro' ? this.versionSuministro : 0}`;
+  }
+
+  dibujarBase(ctx, camara) {
     const z = camara.zoom;
     const px = 1 / z; // un píxel de pantalla en unidades del mapa
     const detalle = camara.detalle();
@@ -133,29 +149,6 @@ export class Mapa {
       }
     }
 
-    // Provincia bajo el cursor y provincia elegida
-    if (this.bajoCursor >= 0 && this.bajoCursor !== this.seleccionada) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.fill(datos.provincias[this.bajoCursor].path, 'evenodd');
-    }
-    if (this.seleccionada >= 0) {
-      ctx.fillStyle = 'rgba(255, 250, 230, 0.3)';
-      ctx.fill(datos.provincias[this.seleccionada].path, 'evenodd');
-    }
-
-    // Zonas resaltadas (zona de defensa de un cuerpo, zona objetivo de un plan)
-    for (const r of this.resaltadas) {
-      ctx.fillStyle = `rgba(${r.color}, ${r.opacidad ?? 0.24})`;
-      ctx.strokeStyle = `rgba(${r.color}, 0.95)`;
-      ctx.lineWidth = 1.8 * px;
-      ctx.setLineDash(r.rayado ? [6 * px, 4 * px] : []);
-      for (const i of r.provincias) {
-        ctx.fill(datos.provincias[i].path, 'evenodd');
-        ctx.stroke(datos.provincias[i].path);
-      }
-      ctx.setLineDash([]);
-    }
-
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
@@ -186,6 +179,34 @@ export class Mapa {
     ctx.strokeStyle = COLOR_PAIS;
     ctx.lineWidth = (1.4 + 0.8 * detalle) * px;
     ctx.stroke(this._fronterasPais);
+
+  }
+
+  dibujarEncima(ctx, camara, solPos) {
+    const px = 1 / camara.zoom;
+    const l = datos.limites;
+    // Provincia bajo el cursor y provincia elegida
+    if (this.bajoCursor >= 0 && this.bajoCursor !== this.seleccionada) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fill(datos.provincias[this.bajoCursor].path, 'evenodd');
+    }
+    if (this.seleccionada >= 0) {
+      ctx.fillStyle = 'rgba(255, 250, 230, 0.3)';
+      ctx.fill(datos.provincias[this.seleccionada].path, 'evenodd');
+    }
+
+    // Zonas resaltadas (zona de defensa de un cuerpo, zona objetivo de un plan)
+    for (const r of this.resaltadas) {
+      ctx.fillStyle = `rgba(${r.color}, ${r.opacidad ?? 0.24})`;
+      ctx.strokeStyle = `rgba(${r.color}, 0.95)`;
+      ctx.lineWidth = 1.8 * px;
+      ctx.setLineDash(r.rayado ? [6 * px, 4 * px] : []);
+      for (const i of r.provincias) {
+        ctx.fill(datos.provincias[i].path, 'evenodd');
+        ctx.stroke(datos.provincias[i].path);
+      }
+      ctx.setLineDash([]);
+    }
 
     if (this.seleccionada >= 0) {
       ctx.strokeStyle = COLOR_SELECCION;

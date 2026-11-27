@@ -62,7 +62,7 @@ export function conGlobo(el, contenido) {
     const r = el.getBoundingClientRect();
     const a = g.getBoundingClientRect();
     g.style.left = `${Math.max(6, Math.min(innerWidth - a.width - 6, r.left + r.width / 2 - a.width / 2))}px`;
-    g.style.top = `${r.bottom + 8}px`;
+    g.style.top = `${r.bottom + 8 + a.height > innerHeight ? Math.max(6, r.top - a.height - 8) : r.bottom + 8}px`;
   };
   const ocultar = () => { const g = $('globo'); if (g) g.hidden = true; };
   el.addEventListener('mouseenter', mostrar);

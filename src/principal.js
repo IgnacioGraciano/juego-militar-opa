@@ -2,6 +2,7 @@
 // las órdenes a las tropas y el dibujo.
 
 import { iniciarNoticias } from './noticias.js';
+import { iniciarBarraEjercito, actualizarBarraEjercito } from './barra_ejercito.js';
 import { iniciarArbol, abrirArbol, cerrarArbol, arbolAbierto, refrescarArbol } from './panel_arbol.js';
 import { datos, cargarDatos, provinciaEn } from './datos.js';
 import { Camara } from './camara.js';
@@ -84,16 +85,39 @@ function ajustarTamano() {
   marcar();
 }
 
-function dibujar() {
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = COLOR_FONDO;
-  ctx.fillRect(0, 0, camara.ancho, camara.alto);
+// Base del mapa (relieve, colores, ríos, bordes y nombres) guardada en una imagen: solo se
+// vuelve a dibujar si se mueve la cámara, cambia el tamaño o cambia algo de la base.
+const base = { lienzo: document.createElement('canvas'), clave: '' };
+
+function dibujarBase() {
+  const clave = `${camara.x}|${camara.y}|${camara.zoom}|${lienzo.width}|${lienzo.height}|${mapa.claveBase()}`;
+  if (clave === base.clave) return;
+  base.clave = clave;
+  const b = base.lienzo;
+  if (b.width !== lienzo.width || b.height !== lienzo.height) { b.width = lienzo.width; b.height = lienzo.height; }
+  const c = b.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = COLOR_FONDO;
+  c.fillRect(0, 0, camara.ancho, camara.alto);
+  aplicarCamara(c);
+  mapa.dibujarBase(c, camara);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dibujarEtiquetas(c, camara);
+}
+
+function aplicarCamara(c) {
   const z = camara.zoom * dpr;
-  ctx.setTransform(z, 0, 0, z, dpr * (camara.ancho / 2 - camara.x * camara.zoom), dpr * (camara.alto / 2 - camara.y * camara.zoom));
+  c.setTransform(z, 0, 0, z, dpr * (camara.ancho / 2 - camara.x * camara.zoom), dpr * (camara.alto / 2 - camara.y * camara.zoom));
+}
+
+function dibujar() {
+  dibujarBase();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(base.lienzo, 0, 0);
+  aplicarCamara(ctx);
   mapa.resaltadas = zonasVisibles();
-  mapa.dibujar(ctx, camara, posicionSol());
+  mapa.dibujarEncima(ctx, camara, posicionSol());
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  dibujarEtiquetas(ctx, camara);
   dibujarUnidades(ctx, camara, {
     jugador, seleccion: estado.seleccion, plan: planActual(), rutaVista: estado.rutaVista, vista: mapa.vista, alcance: alcanceVisible(),
     escuadron: estado.escuadron, flota: estado.flota,
@@ -158,6 +182,7 @@ function refrescarPaneles() {
   else mostrarProvincia(estado.provincia);
   mapa.seleccionada = conTropas ? -1 : estado.provincia;
   actualizarResumen();
+  actualizarBarraEjercito(estado.seleccion);
   marcar();
 }
 
@@ -356,6 +381,7 @@ const acciones = {
   abrirArbol: () => abrirArbol(),
   refrescarPais: () => refrescarPais(),
   // Cuerpos
+  elegirBrigadas: (ids, sumar) => { cerrarPais(); elegirTropas(ids, sumar); },
   elegirCuerpo: (id) => { cerrarPais(); elegirTropas(brigadasDeCuerpo(id).map((b) => b.id)); const b = brigadasDeCuerpo(id)[0]; if (b) acciones.centrarEn(b.provincia); },
   formarCuerpo: (ids) => { const e = formarCuerpo(jugador, ids); if (e) mensaje(e, 'malo', jugador, 'aviso'); refrescarPaneles(); refrescarPais(); },
   pasarACuerpo: (ids, id) => { const e = pasarACuerpo(ids, id); if (e) mensaje(e, 'malo', jugador, 'aviso'); refrescarPaneles(); refrescarPais(); },
@@ -733,6 +759,7 @@ function cuadro(ahora) {
 
 // Cada hora de juego: tropas, operaciones y paneles.
 let horasDesdePanel = 0;
+let ultimoPanel = 0;
 function alPasarHora() {
   actualizarHora(tiempo.horas);
   actualizarHoraSuministro();
@@ -744,6 +771,7 @@ function alPasarHora() {
   if (tiempo.horas % 24 === 0) {
     const dia = tiempo.horas / 24;
     actualizarDiaSuministro();
+    mapa.versionSuministro++;
     actualizarDiaEconomia();
     actualizarDiaAviacion(dia);
     actualizarDiaMarina();
@@ -751,9 +779,11 @@ function alPasarHora() {
     actualizarDiaIA(dia);
   }
   marcar();
-  // Los paneles se refrescan cada 6 horas de juego (o cuando pasa algo).
-  if (++horasDesdePanel >= 6) {
+  // Los paneles se refrescan cada 6 horas de juego (o cuando pasa algo), pero no más de
+  // unas cuatro veces por segundo: a velocidad alta rehacer el HTML seguido traba.
+  if (++horasDesdePanel >= 6 && performance.now() - ultimoPanel > 250) {
     horasDesdePanel = 0;
+    ultimoPanel = performance.now();
     refrescarPaneles();
     refrescarPais();
     refrescarArbol();
@@ -787,6 +817,7 @@ async function arrancar(guardado = {}) {
   mapa.reconstruir();
   datos.eventos.addEventListener('dueno', () => { mapa.reconstruir(); recalcularTodo(); marcar(); });
   ejercito.eventos.addEventListener('incursion', (e) => mostrarResumenIncursion(e.detail));
+  ejercito.eventos.addEventListener('suministro', () => { mapa.versionSuministro++; });
   for (const tipo of ['economia', 'aviacion', 'suministro', 'marina', 'diplomacia', 'diseno']) {
     ejercito.eventos.addEventListener(tipo, () => { actualizarBarra(); marcar(); });
   }
@@ -794,13 +825,21 @@ async function arrancar(guardado = {}) {
   ejercito.eventos.addEventListener('mediacion', (e) => mostrarMediacion(e.detail));
   ejercito.eventos.addEventListener('propuesta_paz', (e) => mostrarPropuestaPaz(e.detail));
   ejercito.eventos.addEventListener('combate_naval', (e) => mostrarCombateNaval(e.detail));
+  // Muchos cambios juntos (en una hora de juego) se refrescan una sola vez por cuadro.
+  let cambioPendiente = false;
   ejercito.eventos.addEventListener('cambio', () => {
-    for (const id of [...estado.seleccion]) if (!brigadaPorId(id)) estado.seleccion.delete(id);
-    refrescarPaneles();
+    if (cambioPendiente) return;
+    cambioPendiente = true;
+    requestAnimationFrame(() => {
+      cambioPendiente = false;
+      for (const id of [...estado.seleccion]) if (!brigadaPorId(id)) estado.seleccion.delete(id);
+      refrescarPaneles();
+    });
   });
   tiempo.eventos.addEventListener('hora', alPasarHora);
   iniciarInterfaz(acciones);
   iniciarNoticias(acciones);
+  iniciarBarraEjercito(acciones);
   iniciarArbol(acciones);
   iniciarPanelPais(acciones);
   iniciarPanelAereo(acciones);
