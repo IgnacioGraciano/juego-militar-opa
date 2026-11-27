@@ -28,6 +28,22 @@ export function iniciarMarina() {
   calcularControl();
 }
 
+// Llegan barcos nuevos (por contrato): a la flota más grande del país, o a una flota
+// nueva en una zona de su costa.
+export function recibirBarcos(pais, claseBarco, n) {
+  let f = flotasDe(pais).sort((a, b) => totalBarcos(b) - totalBarcos(a))[0];
+  if (!f) {
+    const zona = Object.values(datos.zonas).find((z) => z.costeras.some((i) => datos.duenos[i] === pais));
+    if (!zona) return;
+    f = { id: marina.siguienteId++, pais, nombre: 'Flota nueva', zona: zona.clave, barcos: {}, mision: 'puerto', viaje: null };
+    marina.flotas.push(f);
+  }
+  f.barcos[claseBarco] = (f.barcos[claseBarco] ?? 0) + n;
+  mensaje(`Se suman ${n} ${clase(claseBarco).nombre.toLowerCase()}(s) a la ${f.nombre}.`, 'bueno', pais, 'aviso');
+  calcularControl();
+  avisar('marina');
+}
+
 // ------------------------------------------------------------------ consultas
 
 export const flotaPorId = (id) => marina.flotas.find((f) => f.id === id);

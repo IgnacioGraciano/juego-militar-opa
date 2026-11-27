@@ -201,13 +201,16 @@ const CATEGORIAS = {
   repuestos: { nombre: 'Repuestos', icono: () => svgPictograma('deposito'), unidad: 'lotes', presets: [50, 100, 250, 500] },
   avion: { nombre: 'Aviones', icono: () => svgSilueta('delta'), unidad: 'aviones', presets: [2, 4, 8, 12] },
   tanque: { nombre: 'Tanques', icono: () => svgPictograma('blindada'), unidad: 'compañías de 10', presets: [1, 3, 5, 10] },
+  barco: { nombre: 'Barcos', icono: () => svgPictograma('barco'), unidad: 'barcos', presets: [1, 2, 3, 4] },
 };
 const PASOS = [['que', 'Qué'], ['modelo', 'Modelo'], ['como', 'Cómo'], ['cuanto', 'Cuánto']];
 
-const tieneModelo = () => pedido.producto === 'avion' || pedido.producto === 'tanque';
-const datosModelo = (k = pedido.modelo) => (pedido.producto === 'avion' ? modelo(k) : datos.tanques.modelos[k]);
+const tieneModelo = () => ['avion', 'tanque', 'barco'].includes(pedido.producto);
+const datosModelo = (k = pedido.modelo) => (pedido.producto === 'avion' ? modelo(k) : pedido.producto === 'barco' ? datos.barcos.clases[k] : datos.tanques.modelos[k]);
 const origenDe = (k) => datosModelo(k)?.origen;
-const fabricable = (pais, k) => (datosModelo(k)?.fabricable_en ?? []).includes(pais);
+const fabricable = (pais, k) => (pedido.producto === 'barco'
+  ? (economiaDe(pais)?.sectores.astilleros ?? 0) >= (RE().barcos.nivel_minimo[k] ?? 99)
+  : (datosModelo(k)?.fabricable_en ?? []).includes(pais));
 
 function pedidos(pais) {
   const e = economiaDe(pais);
@@ -254,14 +257,16 @@ function pasoQue(pais) {
     repuestos: `Alcanzan ${consumo > 0 ? miles(e.repuestos / consumo) : '∞'} días`,
     avion: `${avionesDe(pais)} en servicio`,
     tanque: `En uso: ${tanqueDe(pais).nombre}`,
+    barco: `${barcosDe(pais)} en servicio · astilleros nivel ${e.sectores.astilleros}`,
   };
   return h('div', { class: 'categorias' }, ...Object.entries(CATEGORIAS).map(([k, c]) => h('button', {
     type: 'button', class: 'categoria', 'data-categoria': k,
-    onclick: () => { pedido = { ...PEDIDO_NUEVO(), producto: k, paso: k === 'avion' || k === 'tanque' ? 'modelo' : 'como' }; repintar(); },
+    onclick: () => { pedido = { ...PEDIDO_NUEVO(), producto: k, paso: ['avion', 'tanque', 'barco'].includes(k) ? 'modelo' : 'como' }; repintar(); },
   }, h('span', { class: 'categoria-icono', style: `--pais:${color(pais)}` }, c.icono()), h('b', {}, c.nombre), h('small', {}, sub[k]))));
 }
 
 function pasoModelo(pais) {
+  if (pedido.producto === 'barco') return pasoModeloBarco(pais);
   const avion = pedido.producto === 'avion';
   const catalogo = avion ? datos.aviones.modelos : datos.tanques.modelos;
   let claves = Object.keys(catalogo).filter((k) => !catalogo[k].diseno || catalogo[k].pais_diseno === pais || catalogo[k].fabricable_en?.includes(pais));
@@ -296,12 +301,36 @@ function pasoModelo(pais) {
     })) : h('p', { class: 'nota' }, 'Ningún modelo con esos filtros.'));
 }
 
+// Clases de barco en tarjetas: qué hace cada una, precio y si los astilleros la pueden hacer.
+function pasoModeloBarco(pais) {
+  const clases = datos.barcos.clases;
+  const nivel = RE().barcos.nivel_minimo;
+  const claves = Object.keys(clases).filter((k) => nivel[k] != null).sort((a, b) => clases[a].costo - clases[b].costo);
+  const max = (campo) => Math.max(...claves.map((k) => clases[k][campo] ?? 0));
+  return h('div', { class: 'modelos' }, ...claves.map((k) => {
+    const c = clases[k];
+    const barras = [['Antiaéreo', (c.antiaereo ?? 0) / max('antiaereo')], ['Antibuque', (c.antibuque ?? 0) / max('antibuque')]];
+    return h('button', {
+      type: 'button', class: `modelo-tarjeta${pedido.modelo === k ? ' elegido' : ''}`, 'data-modelo': k,
+      onclick: () => { pedido.modelo = k; pedido.tipo = null; pedido.paso = 'como'; repintar(); },
+    },
+    h('span', { class: 'modelo-icono', style: `--pais:${color(pais)}` }, svgPictograma('barco')),
+    h('span', { class: 'modelo-texto' },
+      h('b', {}, c.nombre),
+      h('small', {}, [c.nudos ? `${c.nudos} nudos` : null, c.capacidad ? `lleva ${c.capacidad} brigada(s)` : null, c.hangar ? `${c.hangar} aviones` : null, c.sigilo ? 'sumergible' : null].filter(Boolean).join(' · ')),
+      h('span', { class: 'mini-barras dos' }, ...barras.map(([t, v]) => h('span', {}, t, medidor(v))))),
+    h('span', { class: 'modelo-precio' }, plata(c.costo), h('small', {}, 'c/u'),
+      fabricable(pais, k) ? h('span', { class: 'etiqueta' }, 'Se fabrica acá') : h('small', {}, `astilleros ${nivel[k]}`)));
+  }));
+}
+
 function pasoComo(pais) {
   const p = pedido.producto;
   const c = CATEGORIAS[p];
   const cabeza = h('div', { class: 'pedido-cabeza' },
     h('span', { class: 'modelo-icono', style: `--pais:${color(pais)}` }, p === 'avion' ? svgSilueta(modelo(pedido.modelo).silueta) : p === 'tanque' ? svgPictograma('blindada') : c.icono()),
     h('div', {}, h('b', {}, tieneModelo() ? datosModelo().nombre : c.nombre), h('small', {}, tieneModelo() ? c.nombre : `por ${c.unidad.replace(/s$/, '')}`)));
+  const conProveedores = !tieneModelo() || p === 'barco';
   const opcion = (tipo, titulo, texto, error, extra = null) => h('div', { class: `opcion-como${error ? ' bloqueada' : ''}` },
     h('button', { type: 'button', class: 'opcion-boton', disabled: !!error, 'data-tipo': tipo, onclick: () => { pedido.tipo = tipo; pedido.paso = 'cuanto'; repintar(); } },
       h('b', {}, titulo), h('small', {}, texto), error ? h('small', { class: 'malo' }, error) : null),
@@ -314,7 +343,7 @@ function pasoComo(pais) {
     cap > 0 ? null : (tieneModelo() ? 'Tu industria no fabrica este modelo.' : 'Tu industria no tiene capacidad.'));
   // Comprar afuera
   let comprar;
-  if (tieneModelo()) {
+  if (!conProveedores) {
     const prov = origenDe(pedido.modelo);
     const propio = prov === pais || datosModelo().diseno;
     const emb = propio ? null : embargo(prov, pais);
@@ -323,10 +352,10 @@ function pasoComo(pais) {
       `${plata(q.costo ?? 0)} por ${unidadSola(p)}, en divisas · llega en unos ${RE().contratos.extranjera.dias_entrega} días`,
       propio ? 'Es de fabricación propia.' : emb);
   } else {
-    const lista = RE().productos[p].origen_extranjero;
+    const lista = p === 'barco' ? RE().barcos.origen_extranjero : RE().productos[p].origen_extranjero;
     if (!pedido.proveedor || !lista.includes(pedido.proveedor)) pedido.proveedor = lista.find((x) => !embargo(x, pais)) ?? lista[0];
     const emb = embargo(pedido.proveedor, pais);
-    const q = cotizar(pais, { producto: p, tipo: 'extranjera', cantidad: 1, proveedor: pedido.proveedor });
+    const q = cotizar(pais, { producto: p, modelo: pedido.modelo, tipo: 'extranjera', cantidad: 1, proveedor: pedido.proveedor });
     comprar = opcion('extranjera', `Comprar a ${nombreProveedor(pedido.proveedor)}`,
       `${plata(q.costo ?? 0)} por ${unidadSola(p)}, en divisas · más caro pero rápido`, emb,
       h('div', { class: 'chips-filtro' }, ...lista.map((x) => h('button', {
@@ -337,7 +366,7 @@ function pasoComo(pais) {
   return h('div', {}, cabeza, h('div', { class: 'opciones-como' }, fabricar, comprar));
 }
 
-const unidadSola = (p) => ({ equipo: 'juego', repuestos: 'lote', avion: 'avión', tanque: 'compañía' }[p]);
+const unidadSola = (p) => ({ equipo: 'juego', repuestos: 'lote', avion: 'avión', tanque: 'compañía', barco: 'barco' }[p]);
 function ritmo(porDia, p) {
   const mes = porDia * 30;
   return mes >= 1 ? `unos ${dec(mes, mes < 10 ? 1 : 0)} ${CATEGORIAS[p].unidad.split(' ')[0]} por mes` : `uno cada ${Math.round(1 / porDia)} días`;
@@ -358,6 +387,7 @@ function pasoCuanto(pais) {
     h('div', { class: 'pedido-cabeza' },
       h('span', { class: 'modelo-icono', style: `--pais:${color(pais)}` }, p === 'avion' ? svgSilueta(modelo(pedido.modelo).silueta) : p === 'tanque' ? svgPictograma('blindada') : c.icono()),
       h('div', {}, h('b', {}, titulo), h('small', {}, extranjera ? `Compra a ${nombreProveedor(q.proveedor ?? pedido.proveedor)}` : 'Fabricación propia'))),
+    p === 'barco' ? h('p', { class: 'nota' }, 'Los barcos nuevos se suman a tu flota más grande.') : null,
     h('div', { class: 'cantidad' },
       h('button', { type: 'button', class: 'reloj-boton', 'aria-label': 'Menos', onclick: () => cambiar(pedido.cantidad - 1) }, '−'),
       h('div', { class: 'cantidad-valor' }, h('b', {}, String(pedido.cantidad)), h('small', {}, c.unidad)),

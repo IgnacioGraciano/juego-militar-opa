@@ -4,19 +4,19 @@
   "sectores": {
     "siderurgia": {
       "nombre": "Siderurgia",
-      "texto": "Acero para el equipo terrestre."
+      "texto": "Acero: junto con la metalmecánica da el equipo para brigadas nuevas, y ayuda a los astilleros."
     },
     "metalmecanica": {
       "nombre": "Metalmecánica",
-      "texto": "Equipo terrestre y repuestos."
+      "texto": "Equipo para brigadas, repuestos, tanques propios y puntos de diseño de tanques."
     },
     "aeronautica": {
       "nombre": "Aeronáutica",
-      "texto": "Aviones de fabricación propia."
+      "texto": "Aviones de fabricación propia y puntos de diseño de aviones."
     },
     "astilleros": {
       "nombre": "Astilleros",
-      "texto": "Barcos (se usa con la marina, paso 9)."
+      "texto": "Barcos de fabricación propia: cuanto más nivel, más grandes los que se pueden hacer."
     }
   },
   "productos": {
@@ -87,7 +87,8 @@
     "crecimiento_base": 0.03,
     "crecimiento_por_punto_gasto": -0.004,
     "crecimiento_en_guerra": -0.02,
-    "divisas_netas_por_pbi": 0.02
+    "divisas_netas_por_pbi": 0.02,
+    "crecimiento_por_nivel_industria": 0.0005
   },
   "estabilidad": {
     "base": 70,
@@ -123,5 +124,27 @@
       "blindada": 10,
       "mecanizada": 3
     }
-  }
+  },
+  "_barcos_comentario": "Barcos por contrato: fabricar depende de los astilleros (y la siderurgia): por_nivel_por_dia barcos por día por nivel promedio, y solo las clases con nivel_minimo de astilleros alcanzado. Comprar afuera: a cualquiera de origen_extranjero.",
+  "barcos": {
+    "por_nivel_por_dia": 0.0012,
+    "nivel_minimo": {
+      "patrullero": 1,
+      "transporte": 1,
+      "corbeta": 2,
+      "fragata": 3,
+      "submarino": 4,
+      "submarino_viejo": 3,
+      "destructor": 4,
+      "destructor_misilistico": 5,
+      "crucero": 7,
+      "portaaviones": 9
+    },
+    "origen_extranjero": [
+      "GBR",
+      "FRA",
+      "USA"
+    ]
+  },
+  "_industria_crecimiento_comentario": "Cada nivel de industria (sumando los cuatro sectores) le agrega crecimiento_por_nivel al crecimiento anual del PBI."
 }

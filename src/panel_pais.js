@@ -7,7 +7,7 @@ import { $, h, miles, dec, plata, chipPais, medidor, filasDatos, conGlobo } from
 import { svgPictograma } from './simbolos.js';
 import { ejercito, tipos, enGuerra, enemigosDe, leyDe, datoHistorico, anioEscenario, mensaje } from './ejercito.js';
 import {
-  economia, economiaDe, poblacion, capacidad, fijarImpuestos, fijarGastoMilitar, invertir, costoInversion, consumoRepuestos,
+  economia, economiaDe, poblacion, capacidad, fijarImpuestos, fijarGastoMilitar, invertir, costoInversion, consumoRepuestos, aporteSector,
 } from './economia.js';
 import { escuadronesDe, modelo, disponibles, avionesDe, ROLES } from './aviacion.js';
 import { depositosDe, describirDeposito, quitarDeposito, capitalDe, suministroEn, zona } from './suministro.js';
@@ -250,12 +250,19 @@ function pestanaEconomia(pais) {
       control('Gasto militar', e.gastoMilitar, pp.gasto_militar_min, pp.gasto_militar_max, 0.005, (v) => { fijarGastoMilitar(pais, v); repintar(); }, 'Más gasto: más fondos para contratos, menos crecimiento y estabilidad.')));
   }
   const costo = costoInversion(pais);
-  out.push(seccion('Industria', h('ul', { class: 'sectores' }, ...Object.entries(RE().sectores).map(([clave, s]) => {
+  out.push(seccion('Industria', h('p', { class: 'nota' }, 'La industria es lo que el país hace solo, sin gastar divisas ni temer embargos: equipo para brigadas nuevas, repuestos para los aviones, tanques, aviones y barcos propios, y puntos para el diseñador. Además, cada nivel suma un poco al crecimiento del PBI. Para fabricar algo, encargalo en Ejército → Producir y comprar → "Fabricar en el país".'),
+    h('ul', { class: 'sectores' }, ...Object.entries(RE().sectores).map(([clave, s]) => {
     const inv = e.inversiones.find((i) => i.sector === clave);
+    const nivel = e.sectores[clave];
+    const ahora = aporteSector(pais, clave, nivel);
+    const despues = nivel < 10 ? aporteSector(pais, clave, nivel + 1) : null;
     return h('li', {},
-      h('div', { class: 'sector-cabeza' }, h('b', {}, s.nombre), h('span', {}, `Nivel ${e.sectores[clave]} de 10`)),
-      medidor(e.sectores[clave] / 10),
+      h('div', { class: 'sector-cabeza' }, h('b', {}, s.nombre), h('span', {}, `Nivel ${nivel} de 10`)),
+      medidor(nivel / 10),
       h('small', {}, s.texto),
+      h('dl', { class: 'aporte' }, ...ahora.flatMap(([k, v], n) => [h('dt', {}, k), h('dd', {}, v,
+        despues && despues[n][1] !== v ? h('span', { class: 'sube' }, ` → ${despues[n][1]}`) : null)])),
+      despues ? h('small', { class: 'tenue' }, 'En verde: lo que daría con un nivel más.') : null,
       propio ? (inv
         ? h('small', { class: 'tenue' }, `Inversión en marcha: ${Math.ceil(inv.dias / 30)} meses`)
         : h('button', { type: 'button', class: 'mini', disabled: e.sectores[clave] >= 10, title: 'Sube un nivel en 2 años', onclick: () => { const err = invertir(pais, clave); if (err) mensaje(err, 'malo', pais, 'aviso'); repintar(); } }, `Invertir ${plata(costo)}`)) : null);

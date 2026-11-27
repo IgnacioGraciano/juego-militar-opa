@@ -12,7 +12,7 @@ import { datos, nombrePais } from './datos.js';
 import { ejercito, enGuerra, enemigosDe, mensaje, avisar, datoHistorico, anioEscenario } from './ejercito.js';
 import { fechaLocal } from './tiempo.js';
 import { aviacion, modelo, recibirAviones } from './aviacion.js';
-import { zonasBloqueadas } from './marina.js';
+import { zonasBloqueadas, recibirBarcos } from './marina.js';
 import { recibirTanques } from './disenador.js';
 
 export const economia = { paises: {}, contratos: [], siguienteId: 1 };
@@ -79,14 +79,50 @@ export function capacidad(pais, producto, claveModelo = null) {
     if (!t?.fabricable_en?.includes(pais)) return 0;
     return e.sectores.metalmecanica * RE().tanques.companias_por_nivel_por_dia;
   }
+  if (producto === 'barco') {
+    const rb = RE().barcos;
+    if (e.sectores.astilleros < (rb.nivel_minimo[claveModelo] ?? 99)) return 0;
+    return ((e.sectores.astilleros + e.sectores.siderurgia) / 2) * rb.por_nivel_por_dia;
+  }
   const p = RE().productos[producto];
   const nivel = p.sectores.reduce((s, k) => s + e.sectores[k], 0) / p.sectores.length;
   return nivel * p.por_nivel_por_dia;
 }
 
+// Qué da un sector de la industria con cierto nivel (para mostrarlo): [qué, cuánto].
+export function aporteSector(pais, sector, nivel) {
+  const e = economiaDe(pais);
+  if (!e) return [];
+  const s = { ...e.sectores, [sector]: nivel };
+  const re = RE();
+  const mes = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toLocaleString('es-AR');
+  const prom = (claves) => claves.reduce((t, k) => t + s[k], 0) / claves.length;
+  const rd = datos.reglas.disenador;
+  const out = [];
+  if (re.productos.equipo.sectores.includes(sector)) out.push(['Equipo para brigadas', `${mes(prom(re.productos.equipo.sectores) * re.productos.equipo.por_nivel_por_dia * 30)} juegos por mes`]);
+  if (re.productos.repuestos.sectores.includes(sector)) out.push(['Repuestos', `${mes(prom(re.productos.repuestos.sectores) * re.productos.repuestos.por_nivel_por_dia * 30)} lotes por mes`]);
+  if (sector === 'metalmecanica') {
+    out.push(['Tanques propios', `${mes(nivel * re.tanques.companias_por_nivel_por_dia * 30)} compañías por mes`]);
+    out.push(['Puntos de diseño de tanques', String(Math.floor(rd.puntos_base + nivel * rd.puntos_por_nivel))]);
+  }
+  if (sector === 'aeronautica') {
+    out.push(['Aviones propios', `${mes(nivel * re.aviones_por_nivel_por_dia * 30)} por mes (de los modelos que se hacen acá)`]);
+    out.push(['Puntos de diseño de aviones', String(Math.floor(rd.puntos_base + nivel * rd.puntos_por_nivel))]);
+  }
+  if (sector === 'astilleros' || sector === 'siderurgia') {
+    const porAnio = ((s.astilleros + s.siderurgia) / 2) * re.barcos.por_nivel_por_dia * 365;
+    const clases = Object.entries(re.barcos.nivel_minimo).filter(([, n]) => s.astilleros >= n).map(([k]) => datos.barcos.clases[k].nombre.toLowerCase());
+    out.push(['Barcos propios', clases.length ? `${mes(porAnio)} por año` : 'ninguno todavía']);
+    if (sector === 'astilleros') out.push(['Clases que se pueden hacer', clases.length ? clases.join(', ') : '—']);
+  }
+  out.push(['Crecimiento del PBI', `+${(nivel * (re.presupuesto.crecimiento_por_nivel_industria ?? 0) * 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })} % por año`]);
+  return out;
+}
+
 export function costoUnitario(producto, claveModelo, tipo) {
   const base = producto === 'avion' ? modelo(claveModelo).costo
-    : producto === 'tanque' ? datos.tanques.modelos[claveModelo].costo : RE().productos[producto].costo;
+    : producto === 'tanque' ? datos.tanques.modelos[claveModelo].costo
+      : producto === 'barco' ? datos.barcos.clases[claveModelo].costo : RE().productos[producto].costo;
   return base * RE().contratos[tipo].costo;
 }
 
@@ -166,6 +202,7 @@ export function cotizar(pais, pedido) {
   if (!cantidad || cantidad <= 0) return { error: 'Elegí una cantidad.' };
   if (producto === 'avion' && !modelo(claveModelo)) return { error: 'Elegí un modelo.' };
   if (producto === 'tanque' && !datos.tanques.modelos[claveModelo]) return { error: 'Elegí un modelo.' };
+  if (producto === 'barco' && !datos.barcos.clases[claveModelo]) return { error: 'Elegí una clase de barco.' };
   let proveedor = pedido.proveedor;
   if (producto === 'avion' && tipo === 'extranjera') proveedor = modelo(claveModelo).origen;
   if (producto === 'tanque' && tipo === 'extranjera') proveedor = datos.tanques.modelos[claveModelo].origen;
@@ -174,7 +211,10 @@ export function cotizar(pais, pedido) {
   let porDia;
   if (tipo === 'estatal') {
     porDia = capacidad(pais, producto, claveModelo);
-    if (porDia <= 0) return { error: producto === 'avion' || producto === 'tanque' ? 'Tu industria no fabrica ese modelo.' : 'Tu industria no tiene capacidad para esto.' };
+    if (porDia <= 0) {
+      if (producto === 'barco') return { error: `Para fabricar ${datos.barcos.clases[claveModelo].nombre.toLowerCase()}s hacen falta astilleros de nivel ${RE().barcos.nivel_minimo[claveModelo]}.` };
+      return { error: producto === 'avion' || producto === 'tanque' ? 'Tu industria no fabrica ese modelo.' : 'Tu industria no tiene capacidad para esto.' };
+    }
   } else {
     porDia = cantidad / RE().contratos.extranjera.dias_entrega;
     const e = embargo(proveedor, pais);
@@ -211,6 +251,7 @@ export function firmarContrato(pais, pedido) {
 export function textoProducto(c) {
   if (c.producto === 'avion') return modelo(c.modelo).nombre;
   if (c.producto === 'tanque') return `Tanques ${datos.tanques.modelos[c.modelo].nombre} (compañías)`;
+  if (c.producto === 'barco') return datos.barcos.clases[c.modelo].nombre;
   return RE().productos[c.producto].nombre;
 }
 
@@ -225,6 +266,7 @@ function entregar(c, n) {
   if (c.producto === 'equipo') e.equipo += n;
   else if (c.producto === 'repuestos') e.repuestos += n;
   else if (c.producto === 'tanque') recibirTanques(c.pais, c.modelo, n);
+  else if (c.producto === 'barco') recibirBarcos(c.pais, c.modelo, n);
   else recibirAviones(c.pais, c.modelo, n, c.base);
   c.entregados += n;
   if (c.entregados >= c.cantidad) {
@@ -286,6 +328,7 @@ export function actualizarDiaEconomia() {
     const bloqueo = Math.min(0.9, zonasBloqueadas(e.pais).length * datos.reglas.marina.bloqueo_divisas_por_zona);
     e.divisas += (e.pbi * pp.divisas_netas_por_pbi * (1 - bloqueo)) / 365 - (bloqueo ? (e.pbi * 0.01 * bloqueo) / 365 : 0);
     e.crecimiento = pp.crecimiento_base
+      + Object.values(e.sectores).reduce((s, n) => s + n, 0) * (pp.crecimiento_por_nivel_industria ?? 0)
       + (e.gastoMilitar - 0.03) * 100 * pp.crecimiento_por_punto_gasto
       + (enGuerraAhora ? pp.crecimiento_en_guerra : 0)
       + (e.tesoro < 0 ? -0.01 : 0);
