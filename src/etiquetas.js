@@ -110,19 +110,35 @@ function regiones(ctx, camara, z, enPantalla) {
 
 // ------------------------------------------------------------------ provincias
 
+// De lejos se nombra la provincia entera; de cerca, cada territorio de las provincias
+// partidas ("Sur", "Oeste"...), más chico, y la provincia por encima.
+const ZOOM_TERRITORIOS = 1.6;
+
 function provincias(ctx, camara, enPantalla, alfa) {
   const tam = 13;
-  ctx.font = `500 ${tam}px ${FUENTE_ETIQUETAS}`;
+  const cerca = camara.zoom >= ZOOM_TERRITORIOS;
   ctx.letterSpacing = '0.5px';
   ctx.globalAlpha = alfa;
-  for (const p of datos.provincias) {
-    const pos = camara.mundoAPantalla(p.centroPos.x, p.centroPos.y);
-    if (!enPantalla(pos)) continue;
-    const ancho = ctx.measureText(p.nombre).width;
-    const rect = { x: pos.x - ancho / 2, y: pos.y - tam, w: ancho, h: tam * 1.3 };
-    if (!libre(rect)) continue;
+  const poner = (nombre, x, y, fuente, color, t) => {
+    ctx.font = fuente;
+    const pos = camara.mundoAPantalla(x, y);
+    if (!enPantalla(pos)) return;
+    const ancho = ctx.measureText(nombre).width;
+    const rect = { x: pos.x - ancho / 2, y: pos.y - t, w: ancho, h: t * 1.3 };
+    if (!libre(rect)) return;
     ocupar(rect);
-    texto(ctx, p.nombre, pos.x - ancho / 2, pos.y, 'rgba(255,255,255,0.8)', 'rgba(0,0,0,0.6)', 3);
+    texto(ctx, nombre, pos.x - ancho / 2, pos.y, color, 'rgba(0,0,0,0.6)', 3);
+  };
+  // Provincias partidas: su nombre en el centro de la provincia.
+  for (const m of datos.madres) poner(m.nombre, m.centroPos.x, m.centroPos.y, `500 ${tam}px ${FUENTE_ETIQUETAS}`, 'rgba(255,255,255,0.8)', tam);
+  for (const p of datos.provincias) {
+    if (p.partes > 1) {
+      if (!cerca) continue;
+      const corto = p.nombre.slice(p.provincia_nombre.length).trim() || p.nombre;
+      poner(corto, p.centroPos.x, p.centroPos.y, `italic 500 ${tam - 2}px ${FUENTE_ETIQUETAS}`, 'rgba(255,245,220,0.7)', tam - 2);
+    } else {
+      poner(p.nombre, p.centroPos.x, p.centroPos.y, `500 ${tam}px ${FUENTE_ETIQUETAS}`, 'rgba(255,255,255,0.8)', tam);
+    }
   }
   ctx.globalAlpha = 1;
   ctx.letterSpacing = '0px';

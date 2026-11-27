@@ -67,10 +67,12 @@ export class Mapa {
     });
     this._fronterasPais = new Path2D();
     this._fronterasProvincia = new Path2D();
+    this._fronterasTerritorio = new Path2D(); // dentro de una misma provincia
     this._costa = new Path2D();
     for (const f of datos.fronteras) {
       if (f.b === -1) this._costa.addPath(f.path);
       else if (f.b === -2 || datos.duenos[f.a] !== datos.duenos[f.b]) this._fronterasPais.addPath(f.path);
+      else if (datos.provincias[f.a].provincia === datos.provincias[f.b].provincia) this._fronterasTerritorio.addPath(f.path);
       else this._fronterasProvincia.addPath(f.path);
     }
     // Ríos agrupados por grosor
@@ -174,6 +176,12 @@ export class Mapa {
       ctx.strokeStyle = `rgba(${COLOR_PROVINCIA[0]}, ${COLOR_PROVINCIA[1]}, ${COLOR_PROVINCIA[2]}, ${0.5 * detalle})`;
       ctx.lineWidth = px;
       ctx.stroke(this._fronterasProvincia);
+      // Territorios de una misma provincia: línea fina y punteada, solo de cerca.
+      ctx.strokeStyle = `rgba(${COLOR_PROVINCIA[0]}, ${COLOR_PROVINCIA[1]}, ${COLOR_PROVINCIA[2]}, ${0.38 * detalle})`;
+      ctx.lineWidth = 0.8 * px;
+      ctx.setLineDash([3 * px, 3 * px]);
+      ctx.stroke(this._fronterasTerritorio);
+      ctx.setLineDash([]);
     }
     ctx.strokeStyle = COLOR_PAIS;
     ctx.lineWidth = (1.4 + 0.8 * detalle) * px;

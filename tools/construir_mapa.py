@@ -11,7 +11,8 @@ Fuentes (se descargan solas la primera vez y quedan en tools/.cache/):
 
 Salida (no editar a mano: se pisa cada vez que se corre el script):
   data/mapa/geometria.json   contornos y fronteras de cada provincia
-  data/mapa/provincias.json  nombre, país, área, vecinos de cada provincia
+  data/mapa/provincias.json  nombre, país, área, vecinos de cada territorio (las provincias
+                             grandes se parten en varios territorios según su tamaño)
   data/mapa/ciudades.json, puertos.json, rios.json, lagos.json, regiones.json
   assets/mapa/relieve.jpg    imagen de relieve ya proyectada
 
@@ -37,7 +38,8 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import (LineString, MultiLineString, MultiPolygon, Point,
+from shapely import affinity
+from shapely.geometry import (LineString, MultiLineString, MultiPoint, MultiPolygon, Point,
                               Polygon, box, shape)
 from shapely.ops import polylabel
 
@@ -270,6 +272,146 @@ def cargar_provincias():
     return provincias
 
 
+# ---------------------------------------------------------------- subterritorios
+DIRECCIONES = [("Este", 0), ("Noreste", 45), ("Norte", 90), ("Noroeste", 135),
+               ("Oeste", 180), ("Suroeste", 225), ("Sur", 270), ("Sureste", 315)]
+
+
+def partes_de(area):
+    cs = CFG["subdivision"]
+    if area < cs["area_minima_km2"]:
+        return 1
+    return max(1, min(cs["maximo_partes"], round(area / cs["area_por_parte_km2"])))
+
+
+def k_medias(puntos, k):
+    """Centros de k grupos de puntos (Lloyd). Arranque determinista: los más alejados."""
+    c0 = puntos.mean(axis=0)
+    centros = [puntos[np.argmax(((puntos - c0) ** 2).sum(1))]]
+    while len(centros) < k:
+        d = np.min([((puntos - c) ** 2).sum(1) for c in centros], axis=0)
+        centros.append(puntos[np.argmax(d)])
+    C = np.array(centros, dtype=float)
+    for _ in range(60):
+        et = ((puntos[:, None, :] - C[None, :, :]) ** 2).sum(2).argmin(1)
+        nuevo = np.array([puntos[et == j].mean(0) if (et == j).any() else C[j] for j in range(k)])
+        if np.allclose(nuevo, C):
+            break
+        C = nuevo
+    return C
+
+
+def nombres_de_partes(centros, centro, radio):
+    """Nombre de cada parte según hacia dónde queda (Norte, Sureste, Centro...)."""
+    info = []
+    for i, (x, y) in enumerate(centros):
+        dx, dy = x - centro[0], y - centro[1]
+        info.append((i, math.hypot(dx, dy) / radio, math.degrees(math.atan2(dy, dx)) % 360))
+    nombres = [None] * len(centros)
+    usados = set()
+    if len(centros) >= 3:
+        cerca = min(info, key=lambda t: t[1])
+        if cerca[1] < 0.35:
+            nombres[cerca[0]] = "Centro"
+            usados.add("Centro")
+    for i, _, ang in sorted(info, key=lambda t: -t[1]):
+        if nombres[i]:
+            continue
+        libres = [(n, a) for n, a in DIRECCIONES if n not in usados]
+        n = min(libres, key=lambda t: min(abs(ang - t[1]), 360 - abs(ang - t[1])))[0]
+        nombres[i] = n
+        usados.add(n)
+    return nombres
+
+
+def partir_voronoi(g, k, cos):
+    """Parte g (lon/lat) en k: centros por k-medias sobre una grilla de puntos y celdas de
+    Voronoi. Se calcula con la longitud escalada por cos(lat) (para que las partes tengan
+    forma pareja), pero el recorte se hace contra el contorno original, así los bordes con
+    las provincias vecinas quedan idénticos. Devuelve centros (escalados) y partes (lon/lat)."""
+    plano_g = affinity.scale(g, xfact=cos, yfact=1.0, origin=(0, 0))
+    if k == 1:
+        c = plano_g.representative_point()
+        return [(c.x, c.y)], [g]
+    minx, miny, maxx, maxy = plano_g.bounds
+    paso = math.sqrt(plano_g.area / 3000)
+    xs = np.arange(minx + paso / 2, maxx, paso)
+    ys = np.arange(miny + paso / 2, maxy, paso)
+    grilla = np.array(np.meshgrid(xs, ys)).reshape(2, -1).T
+    puntos = grilla[shapely.contains_xy(plano_g, grilla[:, 0], grilla[:, 1])]
+    centros = k_medias(puntos, k)
+    celdas = shapely.voronoi_polygons(MultiPoint([tuple(c) for c in centros]),
+                                      extend_to=box(minx - 1, miny - 1, maxx + 1, maxy + 1))
+    partes = []
+    for c in centros:
+        celda = next(v for v in celdas.geoms if v.contains(Point(c)))
+        celda = affinity.scale(celda, xfact=1 / cos, yfact=1.0, origin=(0, 0))
+        partes.append(shapely.make_valid(g.intersection(celda)))
+    return [tuple(c) for c in centros], partes
+
+
+def separar_cordillera(g, montana):
+    """Si la provincia mezcla cordillera y llano, la separa por el pie de la cordillera.
+    Los pedacitos sueltos de un lado se pasan al otro."""
+    alta = shapely.make_valid(g.intersection(montana))
+    baja = shapely.make_valid(g.difference(montana))
+    fr = alta.area / g.area
+    if not (0.2 <= fr <= 0.8):
+        return None
+    def limpiar(a, b):
+        partes = poligonos(a)
+        if not partes:
+            return a, b
+        mayor = max(partes, key=lambda p: p.area)
+        sueltos = [p for p in partes if p is not mayor and p.area < 0.25 * a.area]
+        if sueltos:
+            a = shapely.make_valid(a.difference(shapely.union_all(sueltos)))
+            b = shapely.make_valid(shapely.union_all([b, *sueltos]))
+        return a, b
+    alta, baja = limpiar(alta, baja)
+    baja, alta = limpiar(baja, alta)
+    return alta, baja
+
+
+def subdividir(provincias):
+    """Parte las provincias grandes en territorios de tamaño parecido (k-medias sobre puntos
+    de la provincia y celdas de Voronoi recortadas por su contorno). Si la provincia mezcla
+    cordillera y llano, primero se separa por el pie de la cordillera."""
+    ct = CFG["terreno"]
+    regiones = descargar("ne_10m_geography_regions_polys")
+    montana = shapely.union_all([shapely.make_valid(shape(f["geometry"])) for f in regiones["features"]
+                                 if f["properties"].get("REGION") == "South America"
+                                 and f["properties"].get("NAME") in ct["regiones_montana"]])
+    salida = []
+    for q in provincias:
+        area = area_km2(q["geom_lonlat"])
+        k = partes_de(area)
+        base = {**q, "padre": q["id"], "padre_nombre": q["nombre"], "parte": 1, "partes": k}
+        if k == 1:
+            salida.append(base)
+            continue
+        g = q["geom_lonlat"]
+        cos = math.cos(math.radians(g.centroid.y))
+        trozos = separar_cordillera(g, montana)
+        if trozos:
+            alta, baja = trozos
+            k_alta = max(1, min(k - 1, round(k * alta.area / g.area)))
+            c1, p1 = partir_voronoi(alta, k_alta, cos)
+            c2, p2 = partir_voronoi(baja, k - k_alta, cos)
+            centros, partes = c1 + c2, p1 + p2
+        else:
+            centros, partes = partir_voronoi(g, k, cos)
+        plano_g = affinity.scale(g, xfact=cos, yfact=1.0, origin=(0, 0))
+        cg = plano_g.centroid
+        nombres = nombres_de_partes(centros, (cg.x, cg.y), math.sqrt(plano_g.area / math.pi))
+        for n, parte in enumerate(partes):
+            salida.append({**base, "clave": f"{q['clave']}-{n + 1}", "id": f"{q['id']}-{n + 1}",
+                           "nombre": f"{q['nombre']} {nombres[n]}", "geom_lonlat": parte,
+                           "parte": n + 1, "fusionadas": q["fusionadas"] if n == 0 else []})
+    print("Territorios:", len(salida), f"(de {len(provincias)} provincias)")
+    return salida
+
+
 def procesar_provincias(provincias):
     print("Provincias:", len(provincias))
     proyectadas = [shapely.make_valid(proyectar(q["geom_lonlat"])) for q in provincias]
@@ -307,21 +449,30 @@ def procesar_provincias(provincias):
     fronteras = []
     vecinos = [set() for _ in limpias]
     compartidas = [[] for _ in limpias]
+    # Bordes compartidos: con una tolerancia chica, porque los cortes internos de las
+    # provincias partidas no siempre coinciden al milímetro entre un lado y el otro.
+    tol = CFG["subdivision"]["tolerancia_borde"]
+    cercanias = [g.buffer(tol) for g in limpias]
     for i, g in enumerate(limpias):
-        for j in arbol.query(g, predicate="intersects"):
+        for j in arbol.query(cercanias[i], predicate="intersects"):
             j = int(j)
             if j <= i:
                 continue
-            inter = shapely.intersection(bordes[i], bordes[j])
-            ls = lineas(shapely.line_merge(shapely.union_all(lineas(inter)))) if not inter.is_empty else []
-            ls = [l for l in ls if l.length > 0.05]
+            def tramos(a, b, minimo):
+                inter = bordes[a].intersection(cercanias[b])
+                ls = lineas(shapely.line_merge(shapely.union_all(lineas(inter)))) if not inter.is_empty else []
+                return [l for l in ls if l.length > minimo]
+            # Vecinas: si comparten borde exacto (como siempre) o, con la tolerancia, un tramo
+            # largo (así no cuentan las que apenas se tocan en una esquina).
+            exacto = sum(l.length for l in lineas(shapely.intersection(bordes[i], bordes[j])))
+            ls = tramos(i, j, 0.05 if exacto > 0.05 else CFG["subdivision"]["largo_minimo_borde"])
             if not ls:
                 continue
             vecinos[i].add(j)
             vecinos[j].add(i)
+            compartidas[i].extend(ls)
+            compartidas[j].extend(tramos(j, i, 0.05))
             for l in ls:
-                compartidas[i].append(l)
-                compartidas[j].append(l)
                 fronteras.append({"a": i, "b": j, "p": plano(l.coords, 1)})
     costeras = [False] * len(limpias)
     for i in range(len(limpias)):
@@ -356,6 +507,9 @@ def procesar_provincias(provincias):
             "area_km2": round(area_km2(q["geom_lonlat"])),
             "centro": [round(c.x, 1), round(c.y, 1)],
             "costera": costeras[i],
+            "provincia": q["padre"],
+            "provincia_nombre": q["padre_nombre"],
+            **({"parte": q["parte"], "partes": q["partes"]} if q["partes"] > 1 else {}),
             "vecinos": sorted(provincias[j]["id"] for j in vecinos[i]),
             **({"incluye": q["fusionadas"]} if q["fusionadas"] else {}),
         })
@@ -388,8 +542,8 @@ def agregar_terreno_y_rios(provincias, datos_prov, fronteras, ciudades, rios):
         area = g.area or 1.0
         f_mont = g.intersection(montana).area / area
         f_selva = g.intersection(selva).area / area
-        if dp["id"] in manual or q["clave"] in manual:
-            t = manual.get(dp["id"]) or manual.get(q["clave"])
+        if dp["id"] in manual or q["clave"] in manual or q["padre"] in manual:
+            t = manual.get(dp["id"]) or manual.get(q["clave"]) or manual.get(q["padre"])
         elif dp["area_km2"] <= ct["ciudad_area_maxima_km2"] and grandes.get(dp["id"]):
             t = "ciudad"
         elif f_mont >= ct["fraccion_montana"]:
@@ -429,13 +583,47 @@ def agregar_terreno_y_rios(provincias, datos_prov, fronteras, ciudades, rios):
     # Pasos por estrecho
     por_id = {dp["id"]: dp for dp in datos_prov}
     por_clave = {q["clave"]: dp for q, dp in zip(provincias, datos_prov)}
+
+    def partes(ref):
+        """Territorios de una provincia (por id, clave o id de la provincia madre)."""
+        if ref in por_id or ref in por_clave:
+            return [por_id.get(ref) or por_clave.get(ref)]
+        return [dp for q, dp in zip(provincias, datos_prov) if q["padre"] == ref]
+
+    geom_de = {dp["id"]: q["geom_lonlat"] for q, dp in zip(provincias, datos_prov)}
     for c in CFG.get("conexiones_extra", []):
-        a = por_id.get(c["a"]) or por_clave.get(c["a"])
-        b = por_id.get(c["b"]) or por_clave.get(c["b"])
-        if a is None or b is None:
+        pa, pb = partes(c["a"]), partes(c["b"])
+        if not pa or not pb:
             raise SystemExit(f"Conexión con provincia desconocida: {c}")
+        # De cada lado, el territorio más cerca del otro.
+        a, b = min(((x, y) for x in pa for y in pb), key=lambda t: geom_de[t[0]["id"]].distance(geom_de[t[1]["id"]]))
         a["vecinos_estrecho"].append(b["id"])
         b["vecinos_estrecho"].append(a["id"])
+    # Partes de una misma provincia separadas por agua: se unen por el cruce más corto.
+    por_padre = {}
+    for q, dp in zip(provincias, datos_prov):
+        por_padre.setdefault(q["padre"], []).append(dp)
+    for padre, lista in por_padre.items():
+        if len(lista) < 2:
+            continue
+        ids = {d["id"] for d in lista}
+        grupos = []
+        for d in lista:
+            junto = {d["id"]} | ({v for v in d["vecinos"] + d["vecinos_estrecho"] if v in ids})
+            unidos = [g for g in grupos if g & junto]
+            for g in unidos:
+                grupos.remove(g)
+                junto |= g
+            grupos.append(junto)
+        while len(grupos) > 1:
+            g1 = grupos.pop()
+            mejor = min(((a, b) for a in g1 for g2 in grupos for b in g2),
+                        key=lambda t: geom_de[t[0]].distance(geom_de[t[1]]))
+            por_id[mejor[0]]["vecinos_estrecho"].append(mejor[1])
+            por_id[mejor[1]]["vecinos_estrecho"].append(mejor[0])
+            g2 = next(g for g in grupos if mejor[1] in g)
+            g2 |= g1
+            print(f"  cruce por agua entre {mejor[0]} y {mejor[1]}")
     for dp in datos_prov:
         dp["vecinos_rio"].sort()
     cuenta = {}
@@ -706,7 +894,7 @@ def construir_relieve(provincias_proj, tierra_ajena):
 # ---------------------------------------------------------------- principal
 def main():
     print("Cargando provincias ...")
-    provincias = cargar_provincias()
+    provincias = subdividir(cargar_provincias())
     geoms, geometria, fronteras, datos_prov, tierra_ajena = procesar_provincias(provincias)
     arbol = shapely.STRtree(geoms)
     region_juego = shapely.union_all(geoms).buffer(2.0)
@@ -735,10 +923,21 @@ def main():
         "_fronteras": "a, b = índices de provincia. b = -1: costa. b = -2: frontera con un país fuera del mapa.",
         "fronteras": fronteras,
     })
+    # Provincias madre (las que tienen más de un territorio): nombre y lugar de la etiqueta.
+    madres = []
+    for padre in dict.fromkeys(q["padre"] for q in provincias):
+        indices = [i for i, q in enumerate(provincias) if q["padre"] == padre]
+        if len(indices) < 2:
+            continue
+        c = punto_etiqueta(shapely.union_all([geoms[i] for i in indices]))
+        madres.append({"id": padre, "nombre": provincias[indices[0]]["padre_nombre"], "pais": provincias[indices[0]]["pais"],
+                       "centro": [round(c.x, 1), round(c.y, 1)], "territorios": [datos_prov[i]["id"] for i in indices]})
     escribir("provincias.json", {
         "_aviso": "Generado por tools/construir_mapa.py. Para cambios permanentes, editar el script o su config.",
-        "fuente": FUENTE_NE + " (admin-1), con las provincias creadas después de 1978 fusionadas",
+        "fuente": FUENTE_NE + " (admin-1), con las provincias creadas después de 1978 fusionadas y las grandes partidas en territorios",
         "provincias": datos_prov,
+        "_madres": "Provincias partidas en varios territorios: nombre, etiqueta y territorios.",
+        "madres": madres,
     })
     escribir("ciudades.json", ciudades)
     escribir("puertos.json", puertos)

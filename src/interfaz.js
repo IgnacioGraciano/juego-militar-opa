@@ -175,6 +175,7 @@ export function mostrarProvincia(i) {
   }
 
   $('ficha-nombre').textContent = p.nombre;
+  $('ficha-rotulo').textContent = p.partes > 1 ? `Territorio ${p.parte} de ${p.partes} · provincia de ${p.provincia_nombre}` : 'Provincia';
   $('ficha-pais').replaceWith(Object.assign(chipPais(dueno, () => acc.abrirPais(dueno)), { id: 'ficha-pais' }));
   $('ficha-datos').replaceChildren(...filas.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
   $('ficha-acciones').replaceChildren(...acciones);

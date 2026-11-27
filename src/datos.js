@@ -9,7 +9,9 @@ export const datos = {
   relieve: null, // {archivo, ancho, alto}
   // Una entrada por provincia. El índice en este arreglo es el número de
   // provincia que usa todo el juego; en los archivos se usa el id.
-  provincias: [],
+  provincias: [], // territorios: las provincias chicas enteras, las grandes partidas
+  madres: [], // provincias partidas: {id, nombre, centroPos, territorios}
+  territoriosDe: new Map(), // id de provincia -> índices de sus territorios
   indiceProvincia: new Map(), // id -> índice
   // Fronteras: tramos entre dos provincias (b = -1 costa, b = -2 país fuera del mapa)
   fronteras: [],
@@ -155,6 +157,16 @@ export async function cargarDatos(escenario = '1978') {
     };
   });
   datos.indiceProvincia = new Map(datos.provincias.map((p, i) => [p.id, i]));
+  // Provincias madre: las grandes están partidas en varios territorios. Cada territorio
+  // sabe de qué provincia es (p.provincia, p.provincia_nombre).
+  datos.territoriosDe = new Map();
+  for (const p of datos.provincias) {
+    const id = p.provincia ?? p.id;
+    if (!datos.territoriosDe.has(id)) datos.territoriosDe.set(id, []);
+    datos.territoriosDe.get(id).push(p.indice);
+    if (!datos.indiceProvincia.has(id)) datos.indiceProvincia.set(id, p.indice);
+  }
+  datos.madres = (prov.madres ?? []).map((m) => ({ ...m, centroPos: { x: m.centro[0], y: m.centro[1] } }));
 
   // Grafo de provincias vecinas: índice, distancia entre centros (km), río, estrecho.
   for (const p of datos.provincias) {

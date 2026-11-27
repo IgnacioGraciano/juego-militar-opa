@@ -144,5 +144,8 @@
   "_zona_comentario": "Operaciones con zona objetivo: después de cada provincia tomada, horas para reagruparse antes del combate siguiente (el defensor también trae refuerzos).",
   "zona": {
     "horas_reagrupar": 24
-  }
+  },
+  "_flanco_comentario": "Atacar un territorio desde varios territorios vecinos a la vez: +flanco_por_lado por cada lado extra, contando hasta flanco_lados_maximos lados (la postura de cerco ya lo tiene en cuenta).",
+  "flanco_por_lado": 0.1,
+  "flanco_lados_maximos": 3
 }

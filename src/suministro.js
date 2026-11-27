@@ -9,6 +9,7 @@ import { datos } from './datos.js';
 import { distanciaKm } from './geo.js';
 import { enlacesSuministroMar, factorBloqueo } from './marina.js';
 import { ejercito, mensaje, avisar, enemigosDe } from './ejercito.js';
+import { ColaMinima } from './cola.js';
 
 export const suministro = {
   depositos: [], // {id, pais, provincia, horas (construcción), fueraDeServicio (días), conectado, alimentacion, ruta}
@@ -112,19 +113,18 @@ function caminos(pais, inicios, costo, extenderAfuera = false) {
   const dist = new Float64Array(n).fill(Infinity);
   const previo = new Int32Array(n).fill(-1);
   const hecho = new Uint8Array(n);
-  for (const { j, d } of inicios) if (d < dist[j]) dist[j] = d;
-  for (;;) {
-    let u = -1;
-    let mejor = Infinity;
-    for (let i = 0; i < n; i++) if (!hecho[i] && dist[i] < mejor) { mejor = dist[i]; u = i; }
-    if (u < 0) break;
+  const cola = new ColaMinima();
+  for (const { j, d } of inicios) if (d < dist[j]) { dist[j] = d; cola.poner(d, j); }
+  while (!cola.vacia) {
+    const [mejor, u] = cola.sacar();
+    if (hecho[u]) continue;
     hecho[u] = 1;
     if (datos.duenos[u] !== pais) continue; // se llega a la provincia ajena pero no se sigue
     for (const c of [...datos.provincias[u].conexiones, ...enlacesSuministroMar(pais, u)]) {
       if (hecho[c.j]) continue;
       if (datos.duenos[c.j] !== pais && !extenderAfuera) continue;
       const d = mejor + costo(c);
-      if (d < dist[c.j]) { dist[c.j] = d; previo[c.j] = u; }
+      if (d < dist[c.j]) { dist[c.j] = d; previo[c.j] = u; cola.poner(d, c.j); }
     }
   }
   return { dist, previo };

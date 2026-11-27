@@ -178,6 +178,8 @@ export function multiplicadoresAtaque(op, atacantes, objetivo, ctx = {}) {
     ['Suministro', ctx.suministro ?? suministroEn(op.pais, objetivo)],
     ['Apoyo aéreo', ctx.aire ?? op.aire?.multiplicador ?? 1],
     ['Desembarco', esDesembarco(op, objetivo) ? datos.reglas.marina.desembarco : 1],
+    // Atacar desde varios territorios a la vez obliga al defensor a repartirse (el cerco ya lo cuenta).
+    ['Desde varios lados', op.postura === 'cerco' || lados < 2 ? 1 : 1 + c.flanco_por_lado * (Math.min(lados, c.flanco_lados_maximos) - 1)],
   ];
   return lista;
 }

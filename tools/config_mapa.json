@@ -229,5 +229,13 @@
     "rango_maximo": 6,
     "fraccion": 0.3,
     "distancia": 1.5
+  },
+  "_subdivision_comentario": "Las provincias grandes se parten en territorios de tamaño parecido: una parte cada 'area_por_parte_km2' (redondeado), como mucho 'maximo_partes', y solo si la provincia tiene al menos 'area_minima_km2'. Cada territorio tiene su terreno, sus vecinos y su guarnición; las tropas se asignan por territorio.",
+  "subdivision": {
+    "area_por_parte_km2": 75000,
+    "maximo_partes": 6,
+    "area_minima_km2": 110000,
+    "tolerancia_borde": 0.15,
+    "largo_minimo_borde": 0.6
   }
 }

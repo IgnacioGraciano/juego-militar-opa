@@ -10,6 +10,7 @@ import { hayEquipo, gastarEquipo, equipoPorTipo } from './economia.js';
 import { factorRecuperacion, zona, suministroEn } from './suministro.js';
 import { factorTanque, disenador } from './disenador.js';
 import { enlacesMaritimos } from './marina.js';
+import { ColaMinima } from './cola.js';
 
 export const ejercito = {
   brigadas: [],
@@ -167,17 +168,18 @@ export function calcularRuta(b, destino, desde = b.provincia) {
   const previo = new Int32Array(n).fill(-1);
   const hecho = new Uint8Array(n);
   horas[desde] = 0;
-  for (;;) {
-    let u = -1;
-    let mejor = Infinity;
-    for (let i = 0; i < n; i++) if (!hecho[i] && horas[i] < mejor) { mejor = horas[i]; u = i; }
-    if (u < 0 || u === destino) break;
+  const cola = new ColaMinima();
+  cola.poner(0, desde);
+  while (!cola.vacia) {
+    const [mejor, u] = cola.sacar();
+    if (hecho[u]) continue;
+    if (u === destino) break;
     hecho[u] = 1;
     for (const c of conexionesDe(b.pais, u)) {
       if (hecho[c.j] || datos.duenos[c.j] !== b.pais) continue;
       if (enemigosEn(b.pais, c.j).length) continue;
       const h = mejor + c.km / velocidadKmHora(b, c);
-      if (h < horas[c.j]) { horas[c.j] = h; previo[c.j] = u; }
+      if (h < horas[c.j]) { horas[c.j] = h; previo[c.j] = u; cola.poner(h, c.j); }
     }
   }
   if (!Number.isFinite(horas[destino])) return null;
