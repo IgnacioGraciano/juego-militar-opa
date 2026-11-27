@@ -503,7 +503,14 @@
 
   /* Árbol nacional en pantalla completa */
   #arbol { position: absolute; inset: 0; z-index: 8; display: grid; grid-template-rows: auto 1fr; background: radial-gradient(ellipse at 50% 0%, #283240, #10151c 70%); }
-  .arbol-cabeza { display: flex; align-items: center; gap: 16px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; border-bottom: 2px solid var(--borde-fuerte); background: var(--panel); }
+  #arbol-ramas { flex-basis: 100%; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
+  #arbol-ramas button { flex: none; display: inline-flex; align-items: center; gap: 6px; font: 600 12.5px var(--f-rotulo); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tenue); background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 4px 10px; cursor: pointer; }
+  #arbol-ramas button:hover { color: var(--texto); border-color: var(--bronce); }
+  #arbol-ramas svg { width: 16px; height: 16px; color: var(--bronce-claro); }
+  #arbol-ramas b { font: 500 11px var(--f-dato); color: #1a140a; background: var(--bronce); border-radius: 8px; padding: 0 5px; }
+  .foco.futuro { opacity: 0.38; border-style: dashed; }
+  .etiqueta.futuro { color: var(--tenue); }
+  .arbol-cabeza { flex-wrap: wrap; row-gap: 8px; display: flex; align-items: center; gap: 16px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; border-bottom: 2px solid var(--borde-fuerte); background: var(--panel); }
   .arbol-cabeza h2 { margin: 0; font: 600 24px var(--f-rotulo); letter-spacing: 0.04em; }
   #arbol-estado { flex: 1; display: flex; align-items: center; gap: 16px; min-width: 0; }
   .arbol-curso { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -873,6 +880,7 @@
       <h2 id="arbol-titulo">Árbol nacional</h2>
       <div id="arbol-estado"></div>
       <button id="arbol-cerrar" class="cerrar" type="button" aria-label="Cerrar el árbol" title="Cerrar (Esc)">×</button>
+      <nav id="arbol-ramas" aria-label="Ramas del árbol"></nav>
     </header>
     <div class="arbol-cuerpo">
       <div id="arbol-escena"><div id="arbol-plano"></div></div>

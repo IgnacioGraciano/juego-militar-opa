@@ -1,5 +1,5 @@
 {
-  "_comentario": "Tanques y blindados. ataque y defensa relativos (1 = M4 Sherman). Las brigadas blindadas y mecanizadas nuevas usan el tanque que el país tiene en producción. fabricable_en: países que lo hacen. costo: millones de dólares de 1978 por compañía de 10 tanques, aproximado.",
+  "_comentario": "Tanques y blindados. ataque y defensa relativos (1 = M4 Sherman). Las brigadas blindadas y mecanizadas nuevas usan el tanque que el país tiene en producción. fabricable_en: países que lo hacen. costo: millones de dólares de 1978 por compañía de 10 tanques, aproximado. desde: año en que existe.",
   "fuente": "Primera versión con fichas técnicas generales. A verificar con SIPRI y Jane's.",
   "modelos": {
     "m4": {
@@ -64,6 +64,20 @@
       "fabricable_en": [
         "ARG"
       ]
+    },
+    "tam2c": {
+      "nombre": "TAM 2C",
+      "origen": "ARG",
+      "ataque": 1.75,
+      "defensa": 1.45,
+      "velocidad_kmh": 75,
+      "canon_mm": 105,
+      "blindaje_mm": 60,
+      "costo": 18,
+      "fabricable_en": [
+        "ARG"
+      ],
+      "desde": 2015
     }
   }
 }

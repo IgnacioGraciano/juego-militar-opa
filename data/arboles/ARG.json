@@ -1,6 +1,6 @@
 {
- "_comentario": "Árbol nacional de Argentina: igual para cualquier época. Se hace una cosa a la vez. hecho_antes_de: si la partida empieza después de esa fecha, ya viene hecho (sin repetir sus efectos). x, y: lugar en la grilla de la pantalla del árbol. requiere: hacen falta todas; requiere_alguno: alcanza con una; excluye: cierra la otra. icono: ver src/iconos.js.",
- "fuente": "Elaboración propia a partir de la historia militar argentina 1960-1985. Fechas aproximadas, a verificar.",
+ "_comentario": "Árbol nacional de Argentina: igual para cualquier época (1946-2026). Se hace una cosa a la vez. hecho_antes_de: si la partida empieza después de esa fecha, ya viene hecho (sin repetir sus efectos). desde: no se puede empezar antes de esa fecha (tecnología o contexto que todavía no existe). requiere: hacen falta todas; requiere_alguno: alcanza con una; excluye: cierra la otra. icono: ver src/iconos.js. La ubicación en la pantalla se calcula sola por rama y profundidad.",
+ "fuente": "Elaboración propia a partir de la historia argentina 1946-2026 (fechas aproximadas, a verificar). Efectos: estimaciones del juego.",
  "pais": "ARG",
  "ramas": {
   "ejercito": {
@@ -16,34 +16,123 @@
    "icono": "ancla"
   },
   "industria": {
-   "nombre": "Industria",
+   "nombre": "Industria de defensa",
    "icono": "fabrica"
+  },
+  "ciencia": {
+   "nombre": "Ciencia y tecnología",
+   "icono": "atomo"
+  },
+  "economia": {
+   "nombre": "Economía",
+   "icono": "dinero"
   },
   "exterior": {
    "nombre": "Política exterior",
    "icono": "globo"
+  },
+  "interior": {
+   "nombre": "Política interna",
+   "icono": "libro"
+  },
+  "soberania": {
+   "nombre": "Malvinas y Antártida",
+   "icono": "isla"
   }
  },
  "nodos": [
   {
+   "id": "ej_servicio_militar",
+   "rama": "ejercito",
+   "nombre": "Servicio militar obligatorio",
+   "texto": "La conscripción de la Ley Riccheri: cada clase de 18 años pasa por los cuarteles.",
+   "icono": "bandera",
+   "dias": 35,
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "mano_de_obra": 20000
+   }
+  },
+  {
+   "id": "ej_liceos",
+   "rama": "ejercito",
+   "nombre": "Liceos militares",
+   "texto": "Colegios secundarios que forman oficiales de reserva.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ej_servicio_militar"
+   ],
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "mano_de_obra": 3000,
+    "entrenamiento": 0.01
+   }
+  },
+  {
    "id": "ej_reorganizacion",
    "rama": "ejercito",
-   "x": 1,
-   "y": 0,
    "nombre": "Reorganización en cuerpos",
    "texto": "El Ejército se divide en cuerpos con zonas propias.",
    "icono": "infanteria",
    "dias": 70,
+   "requiere": [
+    "ej_servicio_militar"
+   ],
    "hecho_antes_de": "1965-01-01",
    "efectos": {
     "entrenamiento": 0.03
    }
   },
   {
+   "id": "ej_aerotransportada",
+   "rama": "ejercito",
+   "nombre": "Brigada paracaidista",
+   "texto": "La IV Brigada Aerotransportada de Córdoba.",
+   "icono": "infanteria",
+   "dias": 35,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "hecho_antes_de": "1965-06-01",
+   "efectos": {
+    "entrenamiento": 0.02
+   }
+  },
+  {
+   "id": "ej_aviacion_ejercito",
+   "rama": "ejercito",
+   "nombre": "Aviación de Ejército",
+   "texto": "Helicópteros y aviones livianos propios del Ejército.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "hecho_antes_de": "1960-01-01",
+   "efectos": {
+    "equipo": 3
+   }
+  },
+  {
+   "id": "ej_montana",
+   "rama": "ejercito",
+   "nombre": "Escuela Militar de Montaña",
+   "texto": "Tropas preparadas para pelear en la cordillera.",
+   "icono": "montana",
+   "dias": 35,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "hecho_antes_de": "1952-01-01",
+   "efectos": {
+    "entrenamiento": 0.02,
+    "voluntad": 2
+   }
+  },
+  {
    "id": "ej_doctrina",
    "rama": "ejercito",
-   "x": 0,
-   "y": 1,
    "nombre": "Doctrina propia",
    "texto": "Manuales y escuela de guerra adaptados al terreno sudamericano.",
    "icono": "libro",
@@ -59,8 +148,6 @@
   {
    "id": "ej_reservas",
    "rama": "ejercito",
-   "x": 2,
-   "y": 1,
    "nombre": "Sistema de reservas",
    "texto": "Los conscriptos licenciados quedan listos para volver.",
    "icono": "bandera",
@@ -73,10 +160,24 @@
    }
   },
   {
+   "id": "ej_comandos",
+   "rama": "ejercito",
+   "nombre": "Compañías de comandos",
+   "texto": "Unidades chicas de élite para golpes detrás de las líneas (Compañía 601).",
+   "icono": "estrella",
+   "dias": 35,
+   "requiere": [
+    "ej_aerotransportada"
+   ],
+   "hecho_antes_de": "1975-06-01",
+   "efectos": {
+    "entrenamiento": 0.03,
+    "voluntad": 2
+   }
+  },
+  {
    "id": "ej_profesional",
    "rama": "ejercito",
-   "x": 0,
-   "y": 2,
    "nombre": "Profesionalización de cuadros",
    "texto": "Más suboficiales de carrera.",
    "icono": "escuela",
@@ -90,27 +191,8 @@
    }
   },
   {
-   "id": "ej_montana",
-   "rama": "ejercito",
-   "x": 1,
-   "y": 2,
-   "nombre": "Escuela de Montaña",
-   "texto": "Tropas preparadas para pelear en la cordillera.",
-   "icono": "montana",
-   "dias": 35,
-   "requiere": [
-    "ej_doctrina"
-   ],
-   "efectos": {
-    "entrenamiento": 0.02,
-    "voluntad": 2
-   }
-  },
-  {
    "id": "ej_tam",
    "rama": "ejercito",
-   "x": 2,
-   "y": 2,
    "nombre": "Tanque Argentino Mediano",
    "texto": "El TAM, diseñado con Thyssen-Henschel y fabricado en el país.",
    "icono": "blindada",
@@ -119,6 +201,8 @@
     "ej_doctrina",
     "ind_metalmecanica"
    ],
+   "desde": "1976-01-01",
+   "hecho_antes_de": "1983-06-01",
    "efectos": {
     "tanque": "tam",
     "sector": {
@@ -127,47 +211,330 @@
    }
   },
   {
-   "id": "ej_comandos",
+   "id": "ej_vctp",
    "rama": "ejercito",
-   "x": 0,
-   "y": 3,
-   "nombre": "Compañías de comandos",
-   "texto": "Unidades chicas de élite para golpes detrás de las líneas.",
-   "icono": "estrella",
+   "nombre": "VCTP: transporte blindado",
+   "texto": "La versión de transporte de tropas del TAM.",
+   "icono": "mecanizada",
    "dias": 35,
    "requiere": [
-    "ej_profesional"
+    "ej_tam"
    ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1984-01-01",
    "efectos": {
-    "entrenamiento": 0.03,
-    "voluntad": 2
+    "equipo": 10
    }
   },
   {
    "id": "ej_mecanizacion",
    "rama": "ejercito",
-   "x": 2,
-   "y": 3,
    "nombre": "Mecanización",
    "texto": "Camiones y transportes blindados para la infantería.",
    "icono": "mecanizada",
    "dias": 70,
    "requiere": [
-    "ej_tam"
+    "ej_vctp"
    ],
    "efectos": {
     "equipo": 20
    }
   },
   {
+   "id": "ej_artilleria",
+   "rama": "ejercito",
+   "nombre": "Cañón CITER 155 mm",
+   "texto": "Artillería pesada de diseño nacional.",
+   "icono": "misil",
+   "dias": 70,
+   "requiere": [
+    "ej_doctrina",
+    "ind_fabricaciones"
+   ],
+   "desde": "1977-01-01",
+   "hecho_antes_de": "1981-06-01",
+   "efectos": {
+    "equipo": 8,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ej_pampero",
+   "rama": "ejercito",
+   "nombre": "Lanzacohetes Pampero",
+   "texto": "Cohetes de saturación CP-30 hechos en CITEFA.",
+   "icono": "misil",
+   "dias": 35,
+   "requiere": [
+    "ej_artilleria"
+   ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1986-01-01",
+   "efectos": {
+    "equipo": 5
+   }
+  },
+  {
+   "id": "ej_lecciones",
+   "rama": "ejercito",
+   "nombre": "Lecciones de Malvinas",
+   "texto": "Informe Rattenbach y revisión de lo que falló en 1982.",
+   "icono": "libro",
+   "dias": 70,
+   "requiere": [
+    "ej_doctrina"
+   ],
+   "desde": "1982-07-01",
+   "hecho_antes_de": "1983-06-01",
+   "efectos": {
+    "entrenamiento": 0.04,
+    "voluntad": -2
+   }
+  },
+  {
+   "id": "ej_reservas2",
+   "rama": "ejercito",
+   "nombre": "Reserva incorporada",
+   "texto": "Reservistas con instrucción periódica.",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "ej_reservas"
+   ],
+   "efectos": {
+    "mano_de_obra": 20000,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ej_voluntario",
+   "rama": "ejercito",
+   "nombre": "Servicio militar voluntario",
+   "texto": "Tras el caso Carrasco se termina la conscripción: soldados voluntarios, mejor entrenados y menos.",
+   "icono": "escuela",
+   "dias": 70,
+   "requiere": [
+    "ej_profesional"
+   ],
+   "desde": "1994-03-01",
+   "hecho_antes_de": "1995-01-01",
+   "efectos": {
+    "reclutamiento": "voluntarios",
+    "estabilidad": 3
+   }
+  },
+  {
+   "id": "ej_paz",
+   "rama": "ejercito",
+   "nombre": "Misiones de paz de la ONU",
+   "texto": "Chipre, Croacia, Haití: cascos azules argentinos.",
+   "icono": "paloma",
+   "dias": 70,
+   "requiere": [
+    "ej_profesional"
+   ],
+   "desde": "1958-01-01",
+   "hecho_antes_de": "1993-01-01",
+   "efectos": {
+    "entrenamiento": 0.02,
+    "relacion": {
+     "GBR": 3,
+     "FRA": 3
+    }
+   }
+  },
+  {
+   "id": "ej_caecopaz",
+   "rama": "ejercito",
+   "nombre": "CAECOPAZ",
+   "texto": "Centro de entrenamiento para misiones de paz, modelo en la región.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ej_paz"
+   ],
+   "desde": "1995-01-01",
+   "hecho_antes_de": "1995-06-01",
+   "efectos": {
+    "entrenamiento": 0.01,
+    "relacion": {
+     "BRA": 3,
+     "CHL": 3
+    }
+   }
+  },
+  {
+   "id": "ej_reestructuracion",
+   "rama": "ejercito",
+   "nombre": "Ley de Reestructuración (1998)",
+   "texto": "Menos unidades, mejor equipadas.",
+   "icono": "engranaje",
+   "dias": 70,
+   "requiere": [
+    "ej_profesional"
+   ],
+   "desde": "1997-01-01",
+   "hecho_antes_de": "1998-04-01",
+   "efectos": {
+    "entrenamiento": 0.02,
+    "equipo": 5
+   }
+  },
+  {
+   "id": "ej_despliegue_rapido",
+   "rama": "ejercito",
+   "nombre": "Fuerza de Despliegue Rápido",
+   "texto": "Una gran unidad lista para moverse en días.",
+   "icono": "estrella",
+   "dias": 70,
+   "requiere": [
+    "ej_reestructuracion"
+   ],
+   "desde": "1998-01-01",
+   "hecho_antes_de": "1999-06-01",
+   "efectos": {
+    "entrenamiento": 0.03
+   }
+  },
+  {
+   "id": "ej_conjunto",
+   "rama": "ejercito",
+   "nombre": "Mando conjunto real",
+   "texto": "El Estado Mayor Conjunto pasa a mandar las operaciones (2006).",
+   "icono": "estrella",
+   "dias": 70,
+   "requiere": [
+    "ej_reestructuracion"
+   ],
+   "desde": "2005-01-01",
+   "hecho_antes_de": "2007-01-01",
+   "efectos": {
+    "entrenamiento": 0.03
+   }
+  },
+  {
+   "id": "ej_gaucho",
+   "rama": "ejercito",
+   "nombre": "Vehículo Gaucho",
+   "texto": "Vehículo liviano desarrollado con Brasil.",
+   "icono": "mecanizada",
+   "dias": 35,
+   "requiere": [
+    "ej_mecanizacion"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2008-01-01",
+   "efectos": {
+    "equipo": 3,
+    "relacion": {
+     "BRA": 5
+    }
+   }
+  },
+  {
+   "id": "ej_vision_nocturna",
+   "rama": "ejercito",
+   "nombre": "Visión nocturna y radios digitales",
+   "texto": "Pelear de noche y con comunicaciones seguras.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "ej_conjunto"
+   ],
+   "desde": "1995-01-01",
+   "efectos": {
+    "entrenamiento": 0.02
+   }
+  },
+  {
+   "id": "ej_ciberdefensa",
+   "rama": "ejercito",
+   "nombre": "Comando de Ciberdefensa",
+   "texto": "Un comando conjunto para la guerra en las redes.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "ej_conjunto"
+   ],
+   "desde": "2014-01-01",
+   "hecho_antes_de": "2015-06-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ej_tam2c",
+   "rama": "ejercito",
+   "nombre": "TAM 2C",
+   "texto": "Modernización del TAM con Elbit: nueva dirección de tiro y blindaje.",
+   "icono": "blindada",
+   "dias": 70,
+   "requiere": [
+    "ej_tam",
+    "ej_conjunto"
+   ],
+   "desde": "2014-01-01",
+   "hecho_antes_de": "2022-06-01",
+   "efectos": {
+    "tanque": "tam2c"
+   }
+  },
+  {
+   "id": "ej_stryker",
+   "rama": "ejercito",
+   "nombre": "Blindados Stryker",
+   "texto": "Vehículos de combate a ruedas de Estados Unidos.",
+   "icono": "mecanizada",
+   "dias": 70,
+   "requiere": [
+    "ej_gaucho"
+   ],
+   "desde": "2024-01-01",
+   "hecho_antes_de": "2026-01-01",
+   "efectos": {
+    "equipo": 15,
+    "divisas": -150
+   }
+  },
+  {
+   "id": "ej_escudo_norte",
+   "rama": "ejercito",
+   "nombre": "Operativo Escudo Norte",
+   "texto": "Radares y tropas para controlar la frontera norte.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "ej_conjunto"
+   ],
+   "desde": "2011-01-01",
+   "hecho_antes_de": "2011-08-01",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "fa_escuela",
+   "rama": "aire",
+   "nombre": "Escuela de Aviación Militar",
+   "texto": "Córdoba forma a los pilotos de la Fuerza Aérea.",
+   "icono": "escuela",
+   "dias": 35,
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "pilotos": 20
+   }
+  },
+  {
    "id": "fa_modernizacion",
    "rama": "aire",
-   "x": 4,
-   "y": 0,
    "nombre": "Modernización de la Fuerza Aérea",
    "texto": "La FAA deja los aviones de la posguerra.",
    "icono": "avion",
    "dias": 70,
+   "requiere": [
+    "fa_escuela"
+   ],
    "hecho_antes_de": "1970-01-01",
    "efectos": {
     "puntos_diseno": 1
@@ -176,8 +543,6 @@
   {
    "id": "fa_mirage",
    "rama": "aire",
-   "x": 3,
-   "y": 1,
    "nombre": "Interceptores Mirage III",
    "texto": "Primer avión supersónico de la FAA.",
    "icono": "avion",
@@ -194,30 +559,8 @@
    }
   },
   {
-   "id": "fa_dagger",
-   "rama": "aire",
-   "x": 4,
-   "y": 1,
-   "nombre": "Dagger de Israel",
-   "texto": "Mirage 5 fabricados por IAI, sin las trabas de Francia.",
-   "icono": "avion",
-   "dias": 70,
-   "requiere": [
-    "fa_modernizacion"
-   ],
-   "efectos": {
-    "aviones": {
-     "modelo": "dagger",
-     "cantidad": 14
-    },
-    "divisas": -100
-   }
-  },
-  {
    "id": "fa_pucara",
    "rama": "aire",
-   "x": 5,
-   "y": 1,
    "nombre": "Producción del Pucará",
    "texto": "Avión de ataque liviano diseñado en Córdoba.",
    "icono": "avion",
@@ -234,11 +577,45 @@
    }
   },
   {
+   "id": "fa_dagger",
+   "rama": "aire",
+   "nombre": "Dagger de Israel",
+   "texto": "Mirage 5 fabricados por IAI, sin las trabas de Francia.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "desde": "1977-01-01",
+   "hecho_antes_de": "1979-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "dagger",
+     "cantidad": 14
+    },
+    "divisas": -100
+   }
+  },
+  {
+   "id": "fa_hercules",
+   "rama": "aire",
+   "nombre": "Hércules C-130 y KC-130",
+   "texto": "Transporte pesado y reabastecimiento en vuelo.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "hecho_antes_de": "1975-01-01",
+   "efectos": {
+    "repuestos": 60,
+    "pilotos": 10
+   }
+  },
+  {
    "id": "fa_pilotos",
    "rama": "aire",
-   "x": 3,
-   "y": 2,
-   "nombre": "Escuela de aviadores",
+   "nombre": "Escuela de aviadores de caza",
    "texto": "Más pilotos de caza en reserva.",
    "icono": "escuela",
    "dias": 35,
@@ -252,8 +629,6 @@
   {
    "id": "fa_fabrica",
    "rama": "aire",
-   "x": 5,
-   "y": 2,
    "nombre": "Fábrica Militar de Aviones",
    "texto": "Más capacidad en Córdoba y puntos de diseño.",
    "icono": "fabrica",
@@ -271,8 +646,6 @@
   {
    "id": "fa_mantenimiento",
    "rama": "aire",
-   "x": 3,
-   "y": 3,
    "nombre": "Mantenimiento propio",
    "texto": "Talleres para no depender de repuestos importados.",
    "icono": "engranaje",
@@ -287,8 +660,6 @@
   {
    "id": "fa_ataque_naval",
    "rama": "aire",
-   "x": 4,
-   "y": 3,
    "nombre": "Ataque a buques",
    "texto": "Entrenamiento de vuelo rasante sobre el mar.",
    "icono": "misil",
@@ -302,33 +673,322 @@
    }
   },
   {
+   "id": "fa_mirage_peru",
+   "rama": "aire",
+   "nombre": "Mirage 5 de Perú",
+   "texto": "Perú manda diez Mirage en plena guerra de 1982.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_dagger"
+   ],
+   "desde": "1982-04-15",
+   "hecho_antes_de": "1982-06-10",
+   "efectos": {
+    "aviones": {
+     "modelo": "mirage5",
+     "cantidad": 10
+    },
+    "relacion": {
+     "PER": 5
+    }
+   }
+  },
+  {
+   "id": "fa_finger",
+   "rama": "aire",
+   "nombre": "Modernización Finger",
+   "texto": "IAI le pone electrónica nueva a los Dagger.",
+   "icono": "radar",
+   "dias": 70,
+   "requiere": [
+    "fa_dagger"
+   ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1984-01-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "repuestos": 100
+   }
+  },
+  {
    "id": "fa_pampa",
    "rama": "aire",
-   "x": 5,
-   "y": 3,
-   "nombre": "Proyecto Pampa",
-   "texto": "Entrenador a reacción de diseño nacional.",
+   "nombre": "IA-63 Pampa",
+   "texto": "Entrenador a reacción de diseño nacional, con Dornier.",
    "icono": "avion",
    "dias": 70,
    "requiere": [
     "fa_fabrica"
    ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1988-10-01",
    "efectos": {
-    "puntos_diseno": 2,
+    "aviones": {
+     "modelo": "pampa",
+     "cantidad": 12
+    },
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_a4ar",
+   "rama": "aire",
+   "nombre": "A-4AR Fightinghawk",
+   "texto": "Treinta y seis Skyhawk modernizados en Estados Unidos.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_mantenimiento"
+   ],
+   "desde": "1994-01-01",
+   "hecho_antes_de": "1998-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "a4ar",
+     "cantidad": 32
+    },
+    "divisas": -200
+   }
+  },
+  {
+   "id": "fa_lockheed",
+   "rama": "aire",
+   "nombre": "Lockheed Martin en Córdoba",
+   "texto": "La fábrica de aviones se concesiona (1995): más repuestos, menos diseño propio.",
+   "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "fa_fabrica"
+   ],
+   "excluye": [
+    "fa_estatal"
+   ],
+   "desde": "1994-01-01",
+   "hecho_antes_de": "1995-07-01",
+   "efectos": {
+    "repuestos": 200,
+    "sector": {
+     "aeronautica": -1
+    }
+   }
+  },
+  {
+   "id": "fa_estatal",
+   "rama": "aire",
+   "nombre": "La fábrica sigue en manos del Estado",
+   "texto": "No se concesiona: se sigue diseñando en Córdoba.",
+   "icono": "bandera",
+   "dias": 70,
+   "requiere": [
+    "fa_fabrica"
+   ],
+   "excluye": [
+    "fa_lockheed"
+   ],
+   "desde": "1994-01-01",
+   "efectos": {
+    "puntos_diseno": 2
+   }
+  },
+  {
+   "id": "fa_fadea",
+   "rama": "aire",
+   "nombre": "FAdeA",
+   "texto": "La fábrica vuelve al Estado como FAdeA (2009).",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere_alguno": [
+    "fa_lockheed",
+    "fa_estatal"
+   ],
+   "desde": "2009-01-01",
+   "hecho_antes_de": "2009-12-31",
+   "efectos": {
     "sector": {
      "aeronautica": 1
+    },
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_pampa3",
+   "rama": "aire",
+   "nombre": "Pampa III",
+   "texto": "Pampa con cabina digital y radar de vuelo.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_fadea",
+    "fa_pampa"
+   ],
+   "desde": "2014-01-01",
+   "hecho_antes_de": "2018-06-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "pampa3",
+     "cantidad": 6
     }
+   }
+  },
+  {
+   "id": "fa_drones",
+   "rama": "aire",
+   "nombre": "Drones de vigilancia",
+   "texto": "Lipán y Aukan: los primeros vehículos sin piloto propios.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "fa_fadea"
+   ],
+   "desde": "2005-01-01",
+   "hecho_antes_de": "2014-01-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_texan",
+   "rama": "aire",
+   "nombre": "Entrenadores Texan II",
+   "texto": "Doce T-6C para formar pilotos.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_a4ar"
+   ],
+   "desde": "2017-01-01",
+   "hecho_antes_de": "2019-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "texan2",
+     "cantidad": 12
+    },
+    "pilotos": 30,
+    "divisas": -70
+   }
+  },
+  {
+   "id": "fa_radares",
+   "rama": "aire",
+   "nombre": "Radares de vigilancia nacionales",
+   "texto": "Radares primarios y secundarios hechos por INVAP.",
+   "icono": "radar",
+   "dias": 70,
+   "requiere": [
+    "fa_mantenimiento",
+    "ci_invap"
+   ],
+   "desde": "2003-01-01",
+   "hecho_antes_de": "2010-01-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "fa_reemplazo_mirage",
+   "rama": "aire",
+   "nombre": "Buscar un reemplazo del Mirage",
+   "texto": "Los Mirage se retiran en 2015: hay que elegir un caza nuevo.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_a4ar"
+   ],
+   "desde": "2013-01-01",
+   "hecho_antes_de": "2015-12-01",
+   "efectos": {}
+  },
+  {
+   "id": "fa_jf17",
+   "rama": "aire",
+   "nombre": "JF-17 chino-pakistaní",
+   "texto": "Caza moderno y barato, sin vetos británicos.",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_reemplazo_mirage"
+   ],
+   "excluye": [
+    "fa_f16"
+   ],
+   "desde": "2015-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "jf17",
+     "cantidad": 12
+    },
+    "divisas": -300,
+    "relacion": {
+     "GBR": -5
+    }
+   }
+  },
+  {
+   "id": "fa_f16",
+   "rama": "aire",
+   "nombre": "F-16 de Dinamarca",
+   "texto": "Veinticuatro F-16 usados con apoyo de Estados Unidos (2024).",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_reemplazo_mirage"
+   ],
+   "excluye": [
+    "fa_jf17"
+   ],
+   "desde": "2021-01-01",
+   "hecho_antes_de": "2024-12-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "f16",
+     "cantidad": 24
+    },
+    "divisas": -300,
+    "relacion": {
+     "GBR": 3
+    }
+   }
+  },
+  {
+   "id": "fa_reabastecimiento",
+   "rama": "aire",
+   "nombre": "Reabastecimiento en vuelo moderno",
+   "texto": "Tanqueros para que los cazas lleguen más lejos.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere_alguno": [
+    "fa_f16",
+    "fa_jf17"
+   ],
+   "desde": "2020-01-01",
+   "efectos": {
+    "repuestos": 50
+   }
+  },
+  {
+   "id": "ar_puerto_belgrano",
+   "rama": "mar",
+   "nombre": "Base Naval Puerto Belgrano",
+   "texto": "La gran base de la flota en Bahía Blanca.",
+   "icono": "ancla",
+   "dias": 35,
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "repuestos": 30
    }
   },
   {
    "id": "ar_mar_abierto",
    "rama": "mar",
-   "x": 7,
-   "y": 0,
    "nombre": "Armada de mar abierto",
    "texto": "Una flota capaz de operar lejos de la costa.",
    "icono": "ancla",
    "dias": 70,
+   "requiere": [
+    "ar_puerto_belgrano"
+   ],
    "hecho_antes_de": "1969-01-01",
    "efectos": {
     "voluntad": 2,
@@ -336,10 +996,24 @@
    }
   },
   {
+   "id": "ar_infanteria",
+   "rama": "mar",
+   "nombre": "Infantería de Marina",
+   "texto": "Batallones listos para desembarcar.",
+   "icono": "ancla",
+   "dias": 35,
+   "requiere": [
+    "ar_puerto_belgrano"
+   ],
+   "hecho_antes_de": "1950-01-01",
+   "efectos": {
+    "mano_de_obra": 5000,
+    "entrenamiento": 0.02
+   }
+  },
+  {
    "id": "ar_portaaviones",
    "rama": "mar",
-   "x": 6,
-   "y": 1,
    "nombre": "Portaaviones 25 de Mayo",
    "texto": "El ex HNLMS Karel Doorman pasa a la Armada.",
    "icono": "portaaviones",
@@ -351,57 +1025,16 @@
    "efectos": {}
   },
   {
-   "id": "ar_meko",
-   "rama": "mar",
-   "x": 7,
-   "y": 1,
-   "nombre": "Destructores MEKO 360",
-   "texto": "Destructores alemanes modernos.",
-   "icono": "barco",
-   "dias": 70,
-   "requiere": [
-    "ar_mar_abierto"
-   ],
-   "efectos": {
-    "barcos": {
-     "clase": "destructor_misilistico",
-     "cantidad": 2
-    },
-    "divisas": -120
-   }
-  },
-  {
-   "id": "ar_submarinos",
-   "rama": "mar",
-   "x": 8,
-   "y": 1,
-   "nombre": "Submarinos TR-1700",
-   "texto": "Submarinos alemanes, con planes de armar más en el país.",
-   "icono": "submarino",
-   "dias": 70,
-   "requiere": [
-    "ar_mar_abierto"
-   ],
-   "efectos": {
-    "barcos": {
-     "clase": "submarino",
-     "cantidad": 2
-    },
-    "divisas": -80
-   }
-  },
-  {
    "id": "ar_aviacion_naval",
    "rama": "mar",
-   "x": 6,
-   "y": 2,
-   "nombre": "Aviación naval",
-   "texto": "Aviones de ataque A-4Q para el portaaviones.",
+   "nombre": "Aviación naval: A-4Q",
+   "texto": "Skyhawk navales para el portaaviones.",
    "icono": "avion",
    "dias": 70,
    "requiere": [
     "ar_portaaviones"
    ],
+   "hecho_antes_de": "1972-01-01",
    "efectos": {
     "aviones": {
      "modelo": "a4",
@@ -411,28 +1044,122 @@
    }
   },
   {
-   "id": "ar_infanteria",
+   "id": "ar_type42",
    "rama": "mar",
-   "x": 7,
-   "y": 2,
-   "nombre": "Infantería de Marina",
-   "texto": "Batallones listos para desembarcar.",
-   "icono": "ancla",
-   "dias": 35,
-   "requiere_alguno": [
-    "ar_meko",
-    "ar_submarinos"
+   "nombre": "Destructores Type 42",
+   "texto": "Hércules y Santísima Trinidad, misilísticos británicos.",
+   "icono": "barco",
+   "dias": 70,
+   "requiere": [
+    "ar_mar_abierto"
    ],
+   "hecho_antes_de": "1981-08-01",
    "efectos": {
-    "mano_de_obra": 5000,
-    "entrenamiento": 0.02
+    "barcos": {
+     "clase": "destructor_misilistico",
+     "cantidad": 1
+    },
+    "divisas": -80
+   }
+  },
+  {
+   "id": "ar_meko",
+   "rama": "mar",
+   "nombre": "Destructores MEKO 360",
+   "texto": "Cuatro destructores alemanes modernos (clase Almirante Brown).",
+   "icono": "barco",
+   "dias": 70,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "desde": "1978-01-01",
+   "hecho_antes_de": "1983-12-01",
+   "efectos": {
+    "barcos": {
+     "clase": "destructor_misilistico",
+     "cantidad": 4
+    },
+    "divisas": -240
+   }
+  },
+  {
+   "id": "ar_submarinos",
+   "rama": "mar",
+   "nombre": "Submarinos TR-1700",
+   "texto": "Submarinos alemanes, con planes de armar más en el país.",
+   "icono": "submarino",
+   "dias": 70,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "desde": "1977-01-01",
+   "hecho_antes_de": "1985-06-01",
+   "efectos": {
+    "barcos": {
+     "clase": "submarino",
+     "cantidad": 2
+    },
+    "divisas": -80
+   }
+  },
+  {
+   "id": "ar_super_etendard",
+   "rama": "mar",
+   "nombre": "Super Étendard y Exocet",
+   "texto": "Catorce aviones de ataque franceses con misiles antibuque.",
+   "icono": "misil",
+   "dias": 70,
+   "requiere": [
+    "ar_aviacion_naval"
+   ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1982-01-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "super_etendard",
+     "cantidad": 14
+    },
+    "divisas": -160
+   }
+  },
+  {
+   "id": "ar_bahia_san_blas",
+   "rama": "mar",
+   "nombre": "Buques de transporte",
+   "texto": "Bahía San Blas y Canal de Beagle: llevar tropas por mar.",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "ar_infanteria"
+   ],
+   "desde": "1977-01-01",
+   "hecho_antes_de": "1978-12-01",
+   "efectos": {
+    "barcos": {
+     "clase": "transporte",
+     "cantidad": 2
+    }
+   }
+  },
+  {
+   "id": "ar_anfibios",
+   "rama": "mar",
+   "nombre": "Fuerza anfibia",
+   "texto": "Infantería de marina entrenada para tomar costas.",
+   "icono": "ancla",
+   "dias": 70,
+   "requiere": [
+    "ar_bahia_san_blas"
+   ],
+   "hecho_antes_de": "1981-01-01",
+   "efectos": {
+    "entrenamiento": 0.02,
+    "voluntad": 1
    }
   },
   {
    "id": "ar_atlantico",
    "rama": "mar",
-   "x": 7,
-   "y": 3,
    "nombre": "Presencia en el Atlántico Sur",
    "texto": "Patrullas permanentes hasta las islas.",
    "icono": "isla",
@@ -449,22 +1176,204 @@
    }
   },
   {
+   "id": "ar_exocet_tierra",
+   "rama": "mar",
+   "nombre": "Exocet desde tierra",
+   "texto": "Lanzadores improvisados en tierra, como en 1982.",
+   "icono": "misil",
+   "dias": 35,
+   "requiere": [
+    "ar_super_etendard"
+   ],
+   "desde": "1982-05-01",
+   "hecho_antes_de": "1982-06-10",
+   "efectos": {
+    "entrenamiento": 0.01,
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ar_meko140",
+   "rama": "mar",
+   "nombre": "Corbetas MEKO 140",
+   "texto": "Seis corbetas clase Espora armadas en Río Santiago.",
+   "icono": "barco",
+   "dias": 70,
+   "requiere": [
+    "ar_meko",
+    "ind_astilleros"
+   ],
+   "desde": "1980-01-01",
+   "hecho_antes_de": "1990-01-01",
+   "efectos": {
+    "barcos": {
+     "clase": "corbeta",
+     "cantidad": 6
+    },
+    "sector": {
+     "astilleros": 1
+    }
+   }
+  },
+  {
+   "id": "ar_avisos",
+   "rama": "mar",
+   "nombre": "Avisos y patrulleros costeros",
+   "texto": "Barcos chicos para vigilar la costa.",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "ar_meko140"
+   ],
+   "desde": "1985-01-01",
+   "efectos": {
+    "barcos": {
+     "clase": "patrullero",
+     "cantidad": 4
+    }
+   }
+  },
+  {
+   "id": "ar_control_mar",
+   "rama": "mar",
+   "nombre": "Control del Mar Argentino",
+   "texto": "Perseguir la pesca ilegal en la milla 201.",
+   "icono": "ancla",
+   "dias": 35,
+   "requiere": [
+    "ar_avisos"
+   ],
+   "desde": "1990-01-01",
+   "efectos": {
+    "estabilidad": 1,
+    "divisas": 50
+   }
+  },
+  {
+   "id": "ar_golfo",
+   "rama": "mar",
+   "nombre": "Flota al Golfo Pérsico",
+   "texto": "Un destructor y una corbeta en la coalición de 1990.",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "ar_meko140"
+   ],
+   "desde": "1990-08-01",
+   "hecho_antes_de": "1990-10-01",
+   "efectos": {
+    "entrenamiento": 0.01,
+    "relacion": {
+     "GBR": 5,
+     "FRA": 5
+    }
+   }
+  },
+  {
+   "id": "ar_sem",
+   "rama": "mar",
+   "nombre": "Super Étendard Modernisé",
+   "texto": "Cinco Super Étendard modernizados de Francia.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "ar_super_etendard"
+   ],
+   "desde": "2017-01-01",
+   "hecho_antes_de": "2019-06-01",
+   "efectos": {
+    "aviones": {
+     "modelo": "super_etendard",
+     "cantidad": 5
+    },
+    "divisas": -15
+   }
+  },
+  {
+   "id": "ar_gowind",
+   "rama": "mar",
+   "nombre": "Patrulleros oceánicos Gowind",
+   "texto": "Cuatro patrulleros franceses para el Atlántico Sur.",
+   "icono": "barco",
+   "dias": 70,
+   "requiere": [
+    "ar_control_mar"
+   ],
+   "desde": "2017-01-01",
+   "hecho_antes_de": "2022-04-01",
+   "efectos": {
+    "barcos": {
+     "clase": "patrullero",
+     "cantidad": 4
+    },
+    "divisas": -300
+   }
+  },
+  {
+   "id": "ar_scorpene",
+   "rama": "mar",
+   "nombre": "Submarinos Scorpène",
+   "texto": "Volver a tener submarinos tras la pérdida del ARA San Juan (2017).",
+   "icono": "submarino",
+   "dias": 70,
+   "requiere": [
+    "ar_submarinos"
+   ],
+   "desde": "2023-01-01",
+   "efectos": {
+    "barcos": {
+     "clase": "submarino",
+     "cantidad": 3
+    },
+    "divisas": -900
+   }
+  },
+  {
+   "id": "ar_rompehielos",
+   "rama": "mar",
+   "nombre": "Rompehielos y apoyo antártico",
+   "texto": "La Armada sostiene las bases antárticas desde el mar.",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere": [
+    "ar_mar_abierto"
+   ],
+   "hecho_antes_de": "1954-12-01",
+   "efectos": {
+    "voluntad": 1
+   }
+  },
+  {
+   "id": "ind_fabricaciones",
+   "rama": "industria",
+   "nombre": "Fabricaciones Militares",
+   "texto": "La DGFM de Savio: pólvora, acero y armas propias.",
+   "icono": "fabrica",
+   "dias": 70,
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "equipo": 15,
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
    "id": "ind_desarrollismo",
    "rama": "industria",
-   "x": 10,
-   "y": 0,
    "nombre": "Desarrollismo industrial",
    "texto": "Industria pesada como base de la defensa.",
    "icono": "fabrica",
    "dias": 70,
+   "requiere": [
+    "ind_fabricaciones"
+   ],
    "hecho_antes_de": "1962-01-01",
    "efectos": {}
   },
   {
    "id": "ind_siderurgia",
    "rama": "industria",
-   "x": 9,
-   "y": 1,
    "nombre": "Acero nacional (SOMISA)",
    "texto": "La acería de San Nicolás a pleno.",
    "icono": "acero",
@@ -472,7 +1381,7 @@
    "requiere": [
     "ind_desarrollismo"
    ],
-   "hecho_antes_de": "1975-01-01",
+   "hecho_antes_de": "1962-06-01",
    "efectos": {
     "sector": {
      "siderurgia": 1
@@ -482,8 +1391,6 @@
   {
    "id": "ind_metalmecanica",
    "rama": "industria",
-   "x": 10,
-   "y": 1,
    "nombre": "Industria metalmecánica",
    "texto": "Talleres capaces de hacer blindados y armamento.",
    "icono": "engranaje",
@@ -498,88 +1405,115 @@
    }
   },
   {
-   "id": "ind_nuclear",
+   "id": "ind_afne",
    "rama": "industria",
-   "x": 11,
-   "y": 1,
-   "nombre": "Plan nuclear",
-   "texto": "Atucha I y Embalse: prestigio y técnicos.",
-   "icono": "atomo",
+   "nombre": "Astillero Río Santiago",
+   "texto": "El gran astillero estatal de Ensenada.",
+   "icono": "ancla",
    "dias": 70,
    "requiere": [
     "ind_desarrollismo"
    ],
-   "hecho_antes_de": "1975-01-01",
+   "hecho_antes_de": "1953-06-01",
    "efectos": {
-    "estabilidad": 2,
+    "sector": {
+     "astilleros": 1
+    }
+   }
+  },
+  {
+   "id": "ind_astilleros",
+   "rama": "industria",
+   "nombre": "Plan naval nacional",
+   "texto": "Modernizar Río Santiago y Tandanor para hacer barcos de guerra.",
+   "icono": "ancla",
+   "dias": 70,
+   "requiere": [
+    "ind_afne"
+   ],
+   "desde": "1975-01-01",
+   "efectos": {
+    "sector": {
+     "astilleros": 1
+    }
+   }
+  },
+  {
+   "id": "ind_citefa",
+   "rama": "industria",
+   "nombre": "CITEFA",
+   "texto": "Instituto de investigación de las Fuerzas Armadas.",
+   "icono": "atomo",
+   "dias": 35,
+   "requiere": [
+    "ind_fabricaciones"
+   ],
+   "hecho_antes_de": "1954-06-01",
+   "efectos": {
     "puntos_diseno": 1
    }
   },
   {
-   "id": "ind_creditos",
+   "id": "ind_mathogo",
    "rama": "industria",
-   "x": 9,
-   "y": 2,
-   "nombre": "Apertura y créditos externos",
-   "texto": "Plata rápida del exterior, a costa de deuda.",
-   "icono": "dinero",
+   "nombre": "Misil antitanque Mathogo",
+   "texto": "Misil filoguiado de diseño nacional.",
+   "icono": "misil",
    "dias": 35,
    "requiere": [
-    "ind_siderurgia"
+    "ind_citefa"
    ],
+   "hecho_antes_de": "1978-01-01",
    "efectos": {
-    "divisas": 400,
-    "estabilidad": -3
+    "equipo": 5,
+    "puntos_diseno": 1
    }
   },
   {
-   "id": "ind_fabricaciones",
+   "id": "ind_municiones",
    "rama": "industria",
-   "x": 10,
-   "y": 2,
-   "nombre": "Fabricaciones Militares",
-   "texto": "Más fábricas de armas, munición y equipo.",
+   "nombre": "Munición y explosivos propios",
+   "texto": "Fábricas de Villa María, Río Tercero y Azul a pleno.",
    "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "ind_fabricaciones"
+   ],
+   "efectos": {
+    "equipo": 10
+   }
+  },
+  {
+   "id": "ind_tamse",
+   "rama": "industria",
+   "nombre": "TAMSE: la empresa del tanque",
+   "texto": "Una empresa estatal para hacer el TAM en serie.",
+   "icono": "blindada",
    "dias": 70,
    "requiere": [
     "ind_metalmecanica"
    ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1981-01-01",
    "efectos": {
-    "equipo": 15,
     "sector": {
      "metalmecanica": 1
     }
    }
   },
   {
-   "id": "ind_ferrocarriles",
-   "rama": "industria",
-   "x": 11,
-   "y": 2,
-   "nombre": "Modernizar los ferrocarriles",
-   "texto": "Más vías y material rodante para mover tropas.",
-   "icono": "tren",
-   "dias": 70,
-   "requiere": [
-    "ind_desarrollismo"
-   ],
-   "efectos": {
-    "estabilidad": 2,
-    "repuestos": 100
-   }
-  },
-  {
    "id": "ind_autarquia",
    "rama": "industria",
-   "x": 10,
-   "y": 3,
    "nombre": "Autarquía en armamento",
    "texto": "Que las armas se hagan acá: menos embargos que temer.",
    "icono": "estrella",
    "dias": 70,
    "requiere": [
-    "ind_fabricaciones",
+    "ind_tamse",
     "fa_fabrica"
+   ],
+   "excluye": [
+    "ind_privatizacion"
    ],
    "efectos": {
     "puntos_diseno": 2,
@@ -590,22 +1524,1072 @@
    }
   },
   {
+   "id": "ind_brasil",
+   "rama": "industria",
+   "nombre": "Cooperación industrial con Brasil",
+   "texto": "Proyectos de defensa en común con el vecino.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ind_metalmecanica",
+    "ex_brasil"
+   ],
+   "desde": "1985-01-01",
+   "efectos": {
+    "relacion": {
+     "BRA": 5
+    },
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ind_privatizacion",
+   "rama": "industria",
+   "nombre": "Privatizar Fabricaciones Militares",
+   "texto": "Vender las fábricas del Estado (años 90): plata ahora, menos industria.",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ind_municiones"
+   ],
+   "excluye": [
+    "ind_autarquia"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1996-01-01",
+   "efectos": {
+    "divisas": 300,
+    "sector": {
+     "metalmecanica": -1
+    },
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ind_offset",
+   "rama": "industria",
+   "nombre": "Compensaciones industriales",
+   "texto": "Cada compra afuera trae trabajo para la industria propia.",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "ind_brasil"
+   ],
+   "desde": "1995-01-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "repuestos": 100
+   }
+  },
+  {
+   "id": "ind_vehiculos",
+   "rama": "industria",
+   "nombre": "Vehículos tácticos nacionales",
+   "texto": "Camiones y vehículos livianos hechos en el país.",
+   "icono": "mecanizada",
+   "dias": 35,
+   "requiere": [
+    "ind_tamse"
+   ],
+   "desde": "2000-01-01",
+   "efectos": {
+    "equipo": 8
+   }
+  },
+  {
+   "id": "ind_tandanor",
+   "rama": "industria",
+   "nombre": "Recuperar Tandanor",
+   "texto": "El astillero vuelve al Estado y repara la flota (2007).",
+   "icono": "ancla",
+   "dias": 35,
+   "requiere": [
+    "ind_astilleros"
+   ],
+   "desde": "2007-01-01",
+   "hecho_antes_de": "2007-12-01",
+   "efectos": {
+    "sector": {
+     "astilleros": 1
+    }
+   }
+  },
+  {
+   "id": "ind_polo",
+   "rama": "industria",
+   "nombre": "Polo industrial de la defensa",
+   "texto": "Coordinar FAdeA, Tandanor, Fabricaciones Militares y CITEDEF.",
+   "icono": "engranaje",
+   "dias": 70,
+   "requiere": [
+    "ind_tandanor",
+    "fa_fadea"
+   ],
+   "desde": "2010-01-01",
+   "efectos": {
+    "sector": {
+     "metalmecanica": 1,
+     "astilleros": 1
+    }
+   }
+  },
+  {
+   "id": "ind_citedef",
+   "rama": "industria",
+   "nombre": "CITEDEF",
+   "texto": "CITEFA pasa a ser CITEDEF y trabaja también para la industria civil.",
+   "icono": "atomo",
+   "dias": 35,
+   "requiere": [
+    "ind_citefa"
+   ],
+   "desde": "2007-01-01",
+   "hecho_antes_de": "2007-08-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_cnea",
+   "rama": "ciencia",
+   "nombre": "Comisión Nacional de Energía Atómica",
+   "texto": "La CNEA, fundada en 1950.",
+   "icono": "atomo",
+   "dias": 70,
+   "hecho_antes_de": "1950-06-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_ra1",
+   "rama": "ciencia",
+   "nombre": "Reactor RA-1",
+   "texto": "El primer reactor nuclear de América Latina (1958).",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_cnea"
+   ],
+   "hecho_antes_de": "1958-01-20",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_balseiro",
+   "rama": "ciencia",
+   "nombre": "Instituto Balseiro",
+   "texto": "Físicos e ingenieros nucleares formados en Bariloche.",
+   "icono": "escuela",
+   "dias": 70,
+   "requiere": [
+    "ci_cnea"
+   ],
+   "hecho_antes_de": "1955-08-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_atucha1",
+   "rama": "ciencia",
+   "nombre": "Atucha I",
+   "texto": "Primera central nuclear de América Latina (1974).",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_ra1"
+   ],
+   "hecho_antes_de": "1974-06-01",
+   "efectos": {
+    "estabilidad": 2,
+    "pbi": 0.005
+   }
+  },
+  {
+   "id": "ci_invap",
+   "rama": "ciencia",
+   "nombre": "INVAP",
+   "texto": "Empresa de alta tecnología de Bariloche (1976).",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_balseiro"
+   ],
+   "hecho_antes_de": "1976-09-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_embalse",
+   "rama": "ciencia",
+   "nombre": "Central de Embalse",
+   "texto": "La segunda central nuclear, en Córdoba.",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_atucha1"
+   ],
+   "desde": "1974-01-01",
+   "hecho_antes_de": "1984-01-20",
+   "efectos": {
+    "estabilidad": 2,
+    "pbi": 0.005
+   }
+  },
+  {
+   "id": "ci_pilcaniyeu",
+   "rama": "ciencia",
+   "nombre": "Enriquecimiento de uranio",
+   "texto": "Pilcaniyeu: dominar todo el ciclo del combustible (1983).",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_atucha1",
+    "ci_invap"
+   ],
+   "desde": "1978-01-01",
+   "hecho_antes_de": "1983-11-18",
+   "efectos": {
+    "puntos_diseno": 1,
+    "tension": 2,
+    "relacion": {
+     "BRA": -5
+    }
+   }
+  },
+  {
+   "id": "ci_condor1",
+   "rama": "ciencia",
+   "nombre": "Cohete Cóndor I",
+   "texto": "Cohete sonda de la Fuerza Aérea.",
+   "icono": "misil",
+   "dias": 35,
+   "requiere": [
+    "ci_invap"
+   ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1984-01-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_condor2",
+   "rama": "ciencia",
+   "nombre": "Misil Cóndor II",
+   "texto": "Un misil balístico propio: poder disuasivo y muchos enemigos.",
+   "icono": "misil",
+   "dias": 70,
+   "requiere": [
+    "ci_condor1"
+   ],
+   "excluye": [
+    "ci_desmantelar"
+   ],
+   "desde": "1984-01-01",
+   "efectos": {
+    "puntos_diseno": 2,
+    "tension": 5,
+    "relacion": {
+     "GBR": -8,
+     "BRA": -5
+    },
+    "voluntad": 3
+   }
+  },
+  {
+   "id": "ci_desmantelar",
+   "rama": "ciencia",
+   "nombre": "Desmantelar el Cóndor II",
+   "texto": "Se entrega el programa (1991-93) a cambio de confianza internacional.",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ci_condor1"
+   ],
+   "excluye": [
+    "ci_condor2"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1993-01-01",
+   "efectos": {
+    "tension": -4,
+    "estabilidad": 1,
+    "divisas": 100,
+    "relacion": {
+     "GBR": 5
+    }
+   }
+  },
+  {
+   "id": "ci_abacc",
+   "rama": "ciencia",
+   "nombre": "ABACC: confianza nuclear con Brasil",
+   "texto": "Los dos se inspeccionan mutuamente (1991).",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ci_pilcaniyeu"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1991-12-01",
+   "efectos": {
+    "relacion": {
+     "BRA": 15
+    },
+    "tension": -3
+   }
+  },
+  {
+   "id": "ci_tnp",
+   "rama": "ciencia",
+   "nombre": "Tratado de No Proliferación",
+   "texto": "Argentina adhiere al TNP (1995).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ci_abacc"
+   ],
+   "desde": "1994-01-01",
+   "hecho_antes_de": "1995-02-10",
+   "efectos": {
+    "tension": -2,
+    "relacion": {
+     "GBR": 3
+    }
+   }
+  },
+  {
+   "id": "ci_reactores",
+   "rama": "ciencia",
+   "nombre": "Exportar reactores",
+   "texto": "INVAP vende reactores a Perú, Argelia, Egipto y Australia.",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_invap"
+   ],
+   "desde": "1978-01-01",
+   "hecho_antes_de": "2006-06-01",
+   "efectos": {
+    "divisas": 400,
+    "relacion": {
+     "PER": 5
+    }
+   }
+  },
+  {
+   "id": "ci_conae",
+   "rama": "ciencia",
+   "nombre": "CONAE",
+   "texto": "La agencia espacial civil (1991).",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ci_condor1"
+   ],
+   "desde": "1991-01-01",
+   "hecho_antes_de": "1991-08-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_sac",
+   "rama": "ciencia",
+   "nombre": "Satélites SAC",
+   "texto": "SAC-B, SAC-C y SAC-D: observación de la Tierra.",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ci_conae"
+   ],
+   "desde": "1993-01-01",
+   "hecho_antes_de": "2000-11-21",
+   "efectos": {
+    "puntos_diseno": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ci_arsat",
+   "rama": "ciencia",
+   "nombre": "ARSAT",
+   "texto": "Satélites de comunicaciones geoestacionarios propios (2014).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ci_sac"
+   ],
+   "desde": "2006-01-01",
+   "hecho_antes_de": "2014-10-16",
+   "efectos": {
+    "estabilidad": 2,
+    "divisas": 100
+   }
+  },
+  {
+   "id": "ci_saocom",
+   "rama": "ciencia",
+   "nombre": "SAOCOM",
+   "texto": "Radar desde el espacio, de día y de noche (2018).",
+   "icono": "radar",
+   "dias": 70,
+   "requiere": [
+    "ci_sac"
+   ],
+   "desde": "2010-01-01",
+   "hecho_antes_de": "2018-10-08",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_tronador",
+   "rama": "ciencia",
+   "nombre": "Lanzador Tronador",
+   "texto": "Poner satélites en órbita con un cohete propio.",
+   "icono": "misil",
+   "dias": 70,
+   "requiere": [
+    "ci_arsat"
+   ],
+   "desde": "2008-01-01",
+   "efectos": {
+    "puntos_diseno": 2,
+    "tension": 1
+   }
+  },
+  {
+   "id": "ci_atucha2",
+   "rama": "ciencia",
+   "nombre": "Atucha II",
+   "texto": "Se termina la tercera central nuclear (2014).",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_embalse"
+   ],
+   "desde": "2006-01-01",
+   "hecho_antes_de": "2014-06-27",
+   "efectos": {
+    "pbi": 0.005,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ci_carem",
+   "rama": "ciencia",
+   "nombre": "Reactor CAREM",
+   "texto": "Un reactor modular chico de diseño argentino.",
+   "icono": "atomo",
+   "dias": 70,
+   "requiere": [
+    "ci_atucha2"
+   ],
+   "desde": "2014-01-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ci_ra10",
+   "rama": "ciencia",
+   "nombre": "Reactor RA-10",
+   "texto": "Radioisótopos para medicina e industria.",
+   "icono": "atomo",
+   "dias": 35,
+   "requiere": [
+    "ci_reactores"
+   ],
+   "desde": "2010-01-01",
+   "efectos": {
+    "divisas": 100
+   }
+  },
+  {
+   "id": "ci_conicet",
+   "rama": "ciencia",
+   "nombre": "Repatriar científicos",
+   "texto": "Programa RAÍCES y más becas del CONICET.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ci_invap"
+   ],
+   "desde": "2003-01-01",
+   "hecho_antes_de": "2008-01-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ci_litio",
+   "rama": "ciencia",
+   "nombre": "Baterías de litio",
+   "texto": "Y-TEC e institutos para fabricar baterías con litio argentino.",
+   "icono": "engranaje",
+   "dias": 35,
+   "requiere": [
+    "ci_conicet"
+   ],
+   "desde": "2018-01-01",
+   "efectos": {
+    "divisas": 100,
+    "crecimiento": 0.001
+   }
+  },
+  {
+   "id": "ec_ferrocarriles",
+   "rama": "economia",
+   "nombre": "Ferrocarriles del Estado",
+   "texto": "Los trenes se nacionalizan (1948).",
+   "icono": "tren",
+   "dias": 70,
+   "hecho_antes_de": "1948-03-01",
+   "efectos": {
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "ec_modernizar_trenes",
+   "rama": "economia",
+   "nombre": "Modernizar los ferrocarriles",
+   "texto": "Más vías y material rodante para mover tropas.",
+   "icono": "tren",
+   "dias": 70,
+   "requiere": [
+    "ec_ferrocarriles"
+   ],
+   "efectos": {
+    "estabilidad": 2,
+    "repuestos": 100
+   }
+  },
+  {
+   "id": "ec_martinez_hoz",
+   "rama": "economia",
+   "nombre": "Plan de Martínez de Hoz",
+   "texto": "Apertura y endeudamiento (1976).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_ferrocarriles"
+   ],
+   "hecho_antes_de": "1976-04-02",
+   "efectos": {
+    "divisas": 300,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ec_tablita",
+   "rama": "economia",
+   "nombre": "La \"tablita\" cambiaria",
+   "texto": "El dólar con devaluación anunciada: plata dulce (1978).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_martinez_hoz"
+   ],
+   "desde": "1978-12-01",
+   "hecho_antes_de": "1978-12-20",
+   "efectos": {
+    "divisas": 200,
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "ec_devaluacion81",
+   "rama": "economia",
+   "nombre": "Devaluación de 1981",
+   "texto": "Se termina la tablita.",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_tablita"
+   ],
+   "desde": "1981-01-01",
+   "hecho_antes_de": "1981-04-01",
+   "efectos": {
+    "divisas": 200,
+    "estabilidad": -4
+   }
+  },
+  {
+   "id": "ec_deuda_privada",
+   "rama": "economia",
+   "nombre": "Estatizar la deuda privada",
+   "texto": "El Banco Central se hace cargo de la deuda de las empresas (1982).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_devaluacion81"
+   ],
+   "desde": "1982-01-01",
+   "hecho_antes_de": "1982-07-01",
+   "efectos": {
+    "estabilidad": 2,
+    "divisas": -300
+   }
+  },
+  {
+   "id": "ec_creditos",
+   "rama": "economia",
+   "nombre": "Créditos externos",
+   "texto": "Plata rápida del exterior, a costa de deuda.",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_martinez_hoz"
+   ],
+   "efectos": {
+    "divisas": 400,
+    "estabilidad": -3
+   }
+  },
+  {
+   "id": "ec_austral",
+   "rama": "economia",
+   "nombre": "Plan Austral",
+   "texto": "Moneda nueva y congelamiento de precios (1985).",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ec_deuda_privada"
+   ],
+   "desde": "1985-01-01",
+   "hecho_antes_de": "1985-06-14",
+   "efectos": {
+    "estabilidad": 4,
+    "crecimiento": 0.005
+   }
+  },
+  {
+   "id": "ec_primavera",
+   "rama": "economia",
+   "nombre": "Plan Primavera",
+   "texto": "Último intento antes de la hiperinflación (1988).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_austral"
+   ],
+   "desde": "1988-01-01",
+   "hecho_antes_de": "1988-08-03",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ec_convertibilidad",
+   "rama": "economia",
+   "nombre": "Convertibilidad",
+   "texto": "Un peso, un dólar (1991): fin de la inflación.",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ec_primavera"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1991-04-01",
+   "efectos": {
+    "estabilidad": 6,
+    "divisas": 500,
+    "crecimiento": 0.01
+   }
+  },
+  {
+   "id": "ec_privatizaciones",
+   "rama": "economia",
+   "nombre": "Privatizaciones",
+   "texto": "YPF, ENTel, Aerolíneas, trenes y rutas a manos privadas.",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ec_convertibilidad"
+   ],
+   "desde": "1989-01-01",
+   "hecho_antes_de": "1993-06-01",
+   "efectos": {
+    "divisas": 800,
+    "estabilidad": -2
+   }
+  },
+  {
+   "id": "ec_mercosur",
+   "rama": "economia",
+   "nombre": "Mercosur",
+   "texto": "Mercado común con Brasil, Uruguay y Paraguay (1991).",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ec_convertibilidad"
+   ],
+   "desde": "1991-01-01",
+   "hecho_antes_de": "1991-03-26",
+   "efectos": {
+    "relacion": {
+     "BRA": 10,
+     "URY": 10,
+     "PRY": 10
+    },
+    "acuerdo": {
+     "tipo": "comercio",
+     "con": "BRA"
+    },
+    "crecimiento": 0.003
+   }
+  },
+  {
+   "id": "ec_agro",
+   "rama": "economia",
+   "nombre": "Siembra directa y soja",
+   "texto": "La revolución del campo: récord de cosechas y de exportaciones.",
+   "icono": "granos",
+   "dias": 70,
+   "requiere": [
+    "ec_mercosur"
+   ],
+   "desde": "1996-01-01",
+   "hecho_antes_de": "2000-01-01",
+   "efectos": {
+    "divisas": 400,
+    "crecimiento": 0.004
+   }
+  },
+  {
+   "id": "ec_hidrovia",
+   "rama": "economia",
+   "nombre": "Hidrovía Paraná-Paraguay",
+   "texto": "La salida al mar de la producción del litoral.",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "ec_mercosur"
+   ],
+   "desde": "1995-01-01",
+   "hecho_antes_de": "1997-01-01",
+   "efectos": {
+    "relacion": {
+     "PRY": 5,
+     "BOL": 5
+    },
+    "crecimiento": 0.002
+   }
+  },
+  {
+   "id": "ec_salida_convertibilidad",
+   "rama": "economia",
+   "nombre": "Salir de la convertibilidad",
+   "texto": "Devaluación y default tras la crisis de 2001.",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_convertibilidad"
+   ],
+   "desde": "2001-12-01",
+   "hecho_antes_de": "2002-01-06",
+   "efectos": {
+    "estabilidad": -6,
+    "divisas": -400,
+    "crecimiento": 0.01
+   }
+  },
+  {
+   "id": "ec_retenciones",
+   "rama": "economia",
+   "nombre": "Retenciones a las exportaciones",
+   "texto": "El Estado se queda con parte de lo que exporta el campo.",
+   "icono": "granos",
+   "dias": 35,
+   "requiere": [
+    "ec_salida_convertibilidad"
+   ],
+   "desde": "2002-01-01",
+   "hecho_antes_de": "2002-03-01",
+   "efectos": {
+    "divisas": 300,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ec_canje",
+   "rama": "economia",
+   "nombre": "Canje de deuda",
+   "texto": "Reestructurar la deuda en default (2005).",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ec_salida_convertibilidad"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2005-03-01",
+   "efectos": {
+    "estabilidad": 3,
+    "divisas": 200
+   }
+  },
+  {
+   "id": "ec_fmi_2006",
+   "rama": "economia",
+   "nombre": "Pagarle todo al FMI",
+   "texto": "Se cancela la deuda con el Fondo de una vez (2006).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_canje"
+   ],
+   "desde": "2005-06-01",
+   "hecho_antes_de": "2006-01-03",
+   "efectos": {
+    "divisas": -900,
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "ec_cepo",
+   "rama": "economia",
+   "nombre": "Control de cambios",
+   "texto": "El \"cepo\": cuidar los dólares del Banco Central (2011).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_fmi_2006"
+   ],
+   "desde": "2011-01-01",
+   "hecho_antes_de": "2011-11-01",
+   "efectos": {
+    "divisas": 300,
+    "estabilidad": -2
+   }
+  },
+  {
+   "id": "ec_ypf",
+   "rama": "economia",
+   "nombre": "Recuperar YPF",
+   "texto": "El Estado vuelve a tener la petrolera (2012).",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere": [
+    "ec_fmi_2006"
+   ],
+   "desde": "2012-01-01",
+   "hecho_antes_de": "2012-05-04",
+   "efectos": {
+    "estabilidad": 2,
+    "divisas": -200,
+    "crecimiento": 0.002
+   }
+  },
+  {
+   "id": "ec_vaca_muerta",
+   "rama": "economia",
+   "nombre": "Vaca Muerta",
+   "texto": "Petróleo y gas no convencional en Neuquén.",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere": [
+    "ec_ypf"
+   ],
+   "desde": "2013-01-01",
+   "hecho_antes_de": "2018-01-01",
+   "efectos": {
+    "divisas": 600,
+    "crecimiento": 0.006
+   }
+  },
+  {
+   "id": "ec_litio",
+   "rama": "economia",
+   "nombre": "Triángulo del litio",
+   "texto": "Minería de litio en la Puna.",
+   "icono": "engranaje",
+   "dias": 70,
+   "requiere": [
+    "ec_agro"
+   ],
+   "desde": "2016-01-01",
+   "hecho_antes_de": "2021-01-01",
+   "efectos": {
+    "divisas": 300,
+    "crecimiento": 0.002
+   }
+  },
+  {
+   "id": "ec_salida_cepo",
+   "rama": "economia",
+   "nombre": "Unificar el dólar",
+   "texto": "Se levanta el cepo (2015).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_cepo"
+   ],
+   "desde": "2015-12-01",
+   "hecho_antes_de": "2015-12-17",
+   "efectos": {
+    "divisas": 300,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ec_fmi_2018",
+   "rama": "economia",
+   "nombre": "Préstamo del FMI",
+   "texto": "El crédito más grande de la historia del Fondo (2018).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_salida_cepo"
+   ],
+   "desde": "2018-01-01",
+   "hecho_antes_de": "2018-06-20",
+   "efectos": {
+    "divisas": 1000,
+    "estabilidad": -3
+   }
+  },
+  {
+   "id": "ec_deuda_2020",
+   "rama": "economia",
+   "nombre": "Reestructurar la deuda",
+   "texto": "Canje con los acreedores privados (2020).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_fmi_2018"
+   ],
+   "desde": "2020-01-01",
+   "hecho_antes_de": "2020-09-01",
+   "efectos": {
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "ec_superavit",
+   "rama": "economia",
+   "nombre": "Superávit fiscal",
+   "texto": "Ajuste fuerte del gasto para dejar de emitir (2024).",
+   "icono": "dinero",
+   "dias": 70,
+   "requiere": [
+    "ec_deuda_2020"
+   ],
+   "desde": "2024-01-01",
+   "hecho_antes_de": "2024-02-15",
+   "efectos": {
+    "estabilidad": -2,
+    "crecimiento": 0.005,
+    "divisas": 300
+   }
+  },
+  {
+   "id": "ec_rigi",
+   "rama": "economia",
+   "nombre": "Régimen de grandes inversiones",
+   "texto": "Ventajas para inversiones grandes en energía y minería (2024).",
+   "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "ec_superavit",
+    "ec_vaca_muerta"
+   ],
+   "desde": "2024-06-01",
+   "hecho_antes_de": "2024-08-01",
+   "efectos": {
+    "divisas": 400
+   }
+  },
+  {
+   "id": "ec_gasoducto",
+   "rama": "economia",
+   "nombre": "Gasoducto Néstor Kirchner",
+   "texto": "Sacar el gas de Vaca Muerta hacia el resto del país (2023).",
+   "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "ec_vaca_muerta"
+   ],
+   "desde": "2022-01-01",
+   "hecho_antes_de": "2023-07-09",
+   "efectos": {
+    "divisas": 300
+   }
+  },
+  {
+   "id": "ex_tercera_posicion",
+   "rama": "exterior",
+   "nombre": "Tercera posición",
+   "texto": "Ni con Washington ni con Moscú (1946).",
+   "icono": "globo",
+   "dias": 70,
+   "hecho_antes_de": "1946-06-01",
+   "efectos": {
+    "tension": -1
+   }
+  },
+  {
+   "id": "ex_oea",
+   "rama": "exterior",
+   "nombre": "OEA y TIAR",
+   "texto": "El sistema interamericano de defensa mutua.",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "ex_tercera_posicion"
+   ],
+   "hecho_antes_de": "1948-04-30",
+   "efectos": {
+    "relacion": {
+     "BRA": 3,
+     "CHL": 3,
+     "PER": 3
+    }
+   }
+  },
+  {
+   "id": "ex_no_alineados",
+   "rama": "exterior",
+   "nombre": "Países No Alineados",
+   "texto": "Argentina entra al Movimiento de Países No Alineados (1973).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ex_tercera_posicion"
+   ],
+   "hecho_antes_de": "1973-09-01",
+   "efectos": {
+    "relacion": {
+     "PER": 5,
+     "BOL": 5
+    },
+    "tension": -2
+   }
+  },
+  {
    "id": "ex_seguridad",
    "rama": "exterior",
-   "x": 13,
-   "y": 0,
    "nombre": "Doctrina de Seguridad Nacional",
    "texto": "La política exterior gira en torno a la seguridad.",
    "icono": "globo",
    "dias": 70,
+   "requiere": [
+    "ex_oea"
+   ],
    "hecho_antes_de": "1977-01-01",
    "efectos": {}
   },
   {
    "id": "ex_bloque",
    "rama": "exterior",
-   "x": 12,
-   "y": 1,
    "nombre": "Bloque sudamericano",
    "texto": "Acercamiento a los vecinos para aislar a los rivales.",
    "icono": "apreton",
@@ -624,77 +2608,8 @@
    }
   },
   {
-   "id": "ex_malvinas",
-   "rama": "exterior",
-   "x": 13,
-   "y": 1,
-   "nombre": "Presión diplomática por Malvinas",
-   "texto": "La cuestión Malvinas en todos los foros.",
-   "icono": "isla",
-   "dias": 70,
-   "requiere": [
-    "ex_seguridad"
-   ],
-   "efectos": {
-    "relacion": {
-     "GBR": -5,
-     "PER": 5,
-     "VEN": 5
-    },
-    "voluntad": 3
-   }
-  },
-  {
-   "id": "ex_no_alineados",
-   "rama": "exterior",
-   "x": 14,
-   "y": 1,
-   "nombre": "Movimiento de Países No Alineados",
-   "texto": "Distancia de las dos superpotencias.",
-   "icono": "globo",
-   "dias": 70,
-   "requiere": [
-    "ex_seguridad"
-   ],
-   "excluye": [
-    "ex_eeuu"
-   ],
-   "efectos": {
-    "relacion": {
-     "PER": 5,
-     "BOL": 5
-    },
-    "tension": -2
-   }
-  },
-  {
-   "id": "ex_eeuu",
-   "rama": "exterior",
-   "x": 15,
-   "y": 1,
-   "nombre": "Alineamiento con Estados Unidos",
-   "texto": "Cooperación con Washington en el continente.",
-   "icono": "bandera",
-   "dias": 70,
-   "requiere": [
-    "ex_seguridad"
-   ],
-   "excluye": [
-    "ex_no_alineados"
-   ],
-   "efectos": {
-    "divisas": 200,
-    "relacion": {
-     "CHL": -5,
-     "BRA": 5
-    }
-   }
-  },
-  {
    "id": "ex_peru",
    "rama": "exterior",
-   "x": 12,
-   "y": 2,
    "nombre": "Alianza con Perú",
    "texto": "Un aliado que le cubre el norte a Chile.",
    "icono": "apreton",
@@ -715,15 +2630,15 @@
   {
    "id": "ex_brasil",
    "rama": "exterior",
-   "x": 13,
-   "y": 2,
-   "nombre": "Acuerdo con Brasil",
-   "texto": "Itaipú-Corpus: fin de la rivalidad por los ríos.",
+   "nombre": "Acuerdo Itaipú-Corpus",
+   "texto": "Fin de la rivalidad con Brasil por los ríos (1979).",
    "icono": "apreton",
    "dias": 70,
    "requiere": [
     "ex_bloque"
    ],
+   "desde": "1979-01-01",
+   "hecho_antes_de": "1979-10-19",
    "efectos": {
     "relacion": {
      "BRA": 20
@@ -737,42 +2652,801 @@
   {
    "id": "ex_granos",
    "rama": "exterior",
-   "x": 14,
-   "y": 2,
    "nombre": "Granos a la Unión Soviética",
-   "texto": "Vender cereales al que pague, aunque Washington se enoje.",
+   "texto": "Vender cereales al que pague, aunque Washington se enoje (1980).",
    "icono": "granos",
    "dias": 35,
    "requiere": [
     "ex_no_alineados"
    ],
+   "desde": "1980-01-04",
+   "hecho_antes_de": "1980-06-01",
    "efectos": {
     "divisas": 500
    }
   },
   {
-   "id": "ex_antartida",
+   "id": "ex_consulta_beagle",
    "rama": "exterior",
-   "x": 15,
-   "y": 2,
-   "nombre": "Política antártica",
-   "texto": "Bases y familias en la Antártida para reforzar el reclamo.",
-   "icono": "hielo",
+   "nombre": "Consulta popular por el Beagle",
+   "texto": "El pueblo vota a favor de la paz con Chile (1984).",
+   "icono": "paloma",
    "dias": 35,
-   "requiere_alguno": [
-    "ex_eeuu",
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "desde": "1984-01-01",
+   "hecho_antes_de": "1984-11-25",
+   "efectos": {
+    "estabilidad": 2,
+    "relacion": {
+     "CHL": 10
+    }
+   }
+  },
+  {
+   "id": "ex_tratado_chile",
+   "rama": "exterior",
+   "nombre": "Tratado de Paz y Amistad con Chile",
+   "texto": "Se cierra el conflicto del Beagle (1984).",
+   "icono": "paloma",
+   "dias": 70,
+   "requiere": [
+    "ex_consulta_beagle"
+   ],
+   "desde": "1984-01-01",
+   "hecho_antes_de": "1984-11-29",
+   "efectos": {
+    "relacion": {
+     "CHL": 30
+    },
+    "tension": -5,
+    "fin_reclamo": "CHL"
+   }
+  },
+  {
+   "id": "ex_hielos",
+   "rama": "exterior",
+   "nombre": "Hielos Continentales",
+   "texto": "Acuerdo de límites en los hielos con Chile (1998).",
+   "icono": "hielo",
+   "dias": 70,
+   "requiere": [
+    "ex_tratado_chile"
+   ],
+   "desde": "1991-01-01",
+   "hecho_antes_de": "1999-06-01",
+   "efectos": {
+    "relacion": {
+     "CHL": 10
+    }
+   }
+  },
+  {
+   "id": "ex_madrid",
+   "rama": "exterior",
+   "nombre": "Acuerdos de Madrid",
+   "texto": "Se restablecen las relaciones con el Reino Unido (1990).",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ex_seguridad"
+   ],
+   "desde": "1989-01-01",
+   "hecho_antes_de": "1990-02-15",
+   "efectos": {
+    "relacion": {
+     "GBR": 25
+    },
+    "tension": -3
+   }
+  },
+  {
+   "id": "ex_salir_noal",
+   "rama": "exterior",
+   "nombre": "Dejar los No Alineados",
+   "texto": "Argentina se va del movimiento (1991).",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
     "ex_no_alineados"
    ],
+   "desde": "1989-01-01",
+   "hecho_antes_de": "1991-09-01",
    "efectos": {
-    "voluntad": 2,
+    "relacion": {
+     "GBR": 3
+    }
+   }
+  },
+  {
+   "id": "ex_eeuu",
+   "rama": "exterior",
+   "nombre": "Alineamiento con Estados Unidos",
+   "texto": "Las \"relaciones carnales\" de los años 90.",
+   "icono": "bandera",
+   "dias": 70,
+   "requiere": [
+    "ex_salir_noal"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1992-01-01",
+   "efectos": {
+    "divisas": 200,
+    "relacion": {
+     "BRA": -3
+    }
+   }
+  },
+  {
+   "id": "ex_aliado_otan",
+   "rama": "exterior",
+   "nombre": "Aliado extra-OTAN",
+   "texto": "Estados Unidos le da a la Argentina ese estatus (1998).",
+   "icono": "estrella",
+   "dias": 35,
+   "requiere": [
+    "ex_eeuu"
+   ],
+   "desde": "1997-01-01",
+   "hecho_antes_de": "1998-01-06",
+   "efectos": {
+    "relacion": {
+     "GBR": 5
+    },
+    "divisas": 100,
+    "equipo": 10
+   }
+  },
+  {
+   "id": "ex_cascos_blancos",
+   "rama": "exterior",
+   "nombre": "Cascos Blancos",
+   "texto": "Ayuda humanitaria argentina por el mundo (1994).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ex_salir_noal"
+   ],
+   "desde": "1994-01-01",
+   "hecho_antes_de": "1994-06-01",
+   "efectos": {
+    "relacion": {
+     "BOL": 3,
+     "PER": 3,
+     "ECU": 3,
+     "PRY": 3
+    }
+   }
+  },
+  {
+   "id": "ex_yacyreta",
+   "rama": "exterior",
+   "nombre": "Yacyretá con Paraguay",
+   "texto": "La represa binacional sobre el Paraná.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ex_bloque"
+   ],
+   "desde": "1973-12-01",
+   "hecho_antes_de": "1994-09-01",
+   "efectos": {
+    "relacion": {
+     "PRY": 10
+    },
     "estabilidad": 1
    }
   },
   {
-   "id": "ex_plan_rosario",
+   "id": "ex_gas_bolivia",
    "rama": "exterior",
-   "x": 13,
-   "y": 4,
+   "nombre": "Gas de Bolivia",
+   "texto": "Importar gas boliviano para la industria (2006).",
+   "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "ex_bloque"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2006-10-01",
+   "efectos": {
+    "relacion": {
+     "BOL": 10
+    },
+    "crecimiento": 0.002
+   }
+  },
+  {
+   "id": "ex_unasur",
+   "rama": "exterior",
+   "nombre": "UNASUR",
+   "texto": "Unión de Naciones Suramericanas (2008).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ex_bloque"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2008-05-23",
+   "efectos": {
+    "relacion": {
+     "BRA": 5,
+     "BOL": 5,
+     "VEN": 10,
+     "ECU": 5
+    },
+    "tension": -2
+   }
+  },
+  {
+   "id": "ex_venezuela",
+   "rama": "exterior",
+   "nombre": "Alianza con Venezuela",
+   "texto": "Petróleo y bonos a cambio de apoyo (2005).",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "ex_unasur"
+   ],
+   "desde": "2003-01-01",
+   "hecho_antes_de": "2006-01-01",
+   "efectos": {
+    "relacion": {
+     "VEN": 20
+    },
+    "divisas": 300
+   }
+  },
+  {
+   "id": "ex_celac",
+   "rama": "exterior",
+   "nombre": "CELAC",
+   "texto": "Comunidad de Estados Latinoamericanos y Caribeños (2011).",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ex_unasur"
+   ],
+   "desde": "2010-01-01",
+   "hecho_antes_de": "2011-12-03",
+   "efectos": {
+    "relacion": {
+     "BRA": 3,
+     "PER": 3,
+     "COL": 3,
+     "VEN": 3
+    }
+   }
+  },
+  {
+   "id": "ex_china",
+   "rama": "exterior",
+   "nombre": "Socio estratégico de China",
+   "texto": "Swap de monedas, inversiones y una estación espacial en Neuquén (2014).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "ex_celac"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2014-07-18",
+   "efectos": {
+    "divisas": 300,
+    "relacion": {
+     "GBR": -3
+    }
+   }
+  },
+  {
+   "id": "ex_brics",
+   "rama": "exterior",
+   "nombre": "Entrar a los BRICS",
+   "texto": "Aceptar la invitación de 2023.",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ex_china"
+   ],
+   "excluye": [
+    "ex_otan_socio"
+   ],
+   "desde": "2023-08-24",
+   "efectos": {
+    "relacion": {
+     "BRA": 5
+    },
+    "divisas": 100
+   }
+  },
+  {
+   "id": "ex_otan_socio",
+   "rama": "exterior",
+   "nombre": "Socio global de la OTAN",
+   "texto": "Pedir ser socio de la alianza atlántica (2024).",
+   "icono": "estrella",
+   "dias": 35,
+   "requiere": [
+    "ex_aliado_otan"
+   ],
+   "excluye": [
+    "ex_brics"
+   ],
+   "desde": "2024-01-01",
+   "hecho_antes_de": "2024-04-18",
+   "efectos": {
+    "relacion": {
+     "GBR": 5
+    },
+    "equipo": 5
+   }
+  },
+  {
+   "id": "ex_ue_mercosur",
+   "rama": "exterior",
+   "nombre": "Acuerdo Mercosur–Unión Europea",
+   "texto": "Libre comercio con Europa.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "ec_mercosur"
+   ],
+   "desde": "2019-06-28",
+   "efectos": {
+    "crecimiento": 0.003,
+    "relacion": {
+     "FRA": 5
+    }
+   }
+  },
+  {
+   "id": "ex_haiti",
+   "rama": "exterior",
+   "nombre": "Misión en Haití",
+   "texto": "Tropas y hospital militar en la MINUSTAH (2004).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ex_unasur",
+    "ej_paz"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2004-09-01",
+   "efectos": {
+    "entrenamiento": 0.01,
+    "relacion": {
+     "BRA": 5,
+     "CHL": 5
+    }
+   }
+  },
+  {
+   "id": "in_ley_personal",
+   "rama": "interior",
+   "nombre": "Ley del Personal Militar",
+   "texto": "Carrera y ascensos ordenados para los cuadros.",
+   "icono": "libro",
+   "dias": 35,
+   "hecho_antes_de": "1969-01-01",
+   "efectos": {
+    "mano_de_obra": 10000
+   }
+  },
+  {
+   "id": "in_junta",
+   "rama": "interior",
+   "nombre": "Junta Militar",
+   "texto": "El gobierno de las tres armas (1976).",
+   "icono": "estrella",
+   "dias": 35,
+   "requiere": [
+    "in_ley_personal"
+   ],
+   "hecho_antes_de": "1976-03-24",
+   "efectos": {
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "in_estado_sitio",
+   "rama": "interior",
+   "nombre": "Estado de sitio",
+   "texto": "Libertades suspendidas en nombre del orden.",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "in_junta"
+   ],
+   "hecho_antes_de": "1976-04-01",
+   "efectos": {
+    "estabilidad": 2,
+    "relacion": {
+     "GBR": -2,
+     "FRA": -2
+    }
+   }
+  },
+  {
+   "id": "in_propaganda",
+   "rama": "interior",
+   "nombre": "Propaganda del Proceso",
+   "texto": "\"Los argentinos somos derechos y humanos\".",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "in_junta"
+   ],
+   "hecho_antes_de": "1977-01-01",
+   "efectos": {
+    "voluntad": 3,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "in_apertura",
+   "rama": "interior",
+   "nombre": "Apertura política",
+   "texto": "Diálogo con los partidos para preparar la salida.",
+   "icono": "apreton",
+   "dias": 70,
+   "requiere": [
+    "in_junta"
+   ],
+   "desde": "1980-01-01",
+   "hecho_antes_de": "1982-07-01",
+   "efectos": {
+    "estabilidad": 3,
+    "voluntad": -1
+   }
+  },
+  {
+   "id": "in_elecciones_83",
+   "rama": "interior",
+   "nombre": "Elecciones de 1983",
+   "texto": "Vuelve la democracia.",
+   "icono": "bandera",
+   "dias": 70,
+   "requiere": [
+    "in_apertura"
+   ],
+   "desde": "1982-07-01",
+   "hecho_antes_de": "1983-10-30",
+   "efectos": {
+    "estabilidad": 8,
+    "voluntad": -3,
+    "relacion": {
+     "GBR": 5,
+     "FRA": 5,
+     "BRA": 5
+    }
+   }
+  },
+  {
+   "id": "in_conadep",
+   "rama": "interior",
+   "nombre": "CONADEP y Juicio a las Juntas",
+   "texto": "Nunca más (1984-85).",
+   "icono": "libro",
+   "dias": 70,
+   "requiere": [
+    "in_elecciones_83"
+   ],
+   "desde": "1983-12-10",
+   "hecho_antes_de": "1985-12-09",
+   "efectos": {
+    "estabilidad": 3,
+    "relacion": {
+     "FRA": 5,
+     "GBR": 3
+    }
+   }
+  },
+  {
+   "id": "in_ley_defensa",
+   "rama": "interior",
+   "nombre": "Ley de Defensa Nacional",
+   "texto": "Las Fuerzas Armadas solo contra amenazas externas (1988).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_elecciones_83"
+   ],
+   "desde": "1984-01-01",
+   "hecho_antes_de": "1988-04-13",
+   "efectos": {
+    "estabilidad": 2,
+    "voluntad": -1
+   }
+  },
+  {
+   "id": "in_punto_final",
+   "rama": "interior",
+   "nombre": "Punto Final y Obediencia Debida",
+   "texto": "Leyes que limitan los juicios (1986-87).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_conadep"
+   ],
+   "desde": "1986-01-01",
+   "hecho_antes_de": "1987-06-04",
+   "efectos": {
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "in_carapintadas",
+   "rama": "interior",
+   "nombre": "Frenar a los carapintadas",
+   "texto": "Se sofocan los levantamientos militares (1987-90).",
+   "icono": "bandera",
+   "dias": 70,
+   "requiere": [
+    "in_punto_final"
+   ],
+   "desde": "1987-04-01",
+   "hecho_antes_de": "1990-12-04",
+   "efectos": {
+    "estabilidad": 2,
+    "entrenamiento": -0.02
+   }
+  },
+  {
+   "id": "in_indultos",
+   "rama": "interior",
+   "nombre": "Indultos",
+   "texto": "Perdón a jefes militares y guerrilleros (1989-90).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_carapintadas"
+   ],
+   "desde": "1989-10-01",
+   "hecho_antes_de": "1990-12-29",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "in_ley_seguridad",
+   "rama": "interior",
+   "nombre": "Ley de Seguridad Interior",
+   "texto": "Policías y fuerzas de seguridad, separadas de la defensa (1992).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_ley_defensa"
+   ],
+   "desde": "1990-01-01",
+   "hecho_antes_de": "1992-01-08",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "in_reforma_94",
+   "rama": "interior",
+   "nombre": "Reforma constitucional de 1994",
+   "texto": "Nueva Constitución, con el reclamo por Malvinas en su texto.",
+   "icono": "libro",
+   "dias": 70,
+   "requiere": [
+    "in_ley_seguridad"
+   ],
+   "desde": "1993-11-14",
+   "hecho_antes_de": "1994-08-24",
+   "efectos": {
+    "estabilidad": 3,
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "in_mujeres",
+   "rama": "interior",
+   "nombre": "Mujeres en las Fuerzas Armadas",
+   "texto": "Las mujeres entran a los cuerpos de combate.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "in_elecciones_83"
+   ],
+   "desde": "1980-01-01",
+   "hecho_antes_de": "1997-01-01",
+   "efectos": {
+    "mano_de_obra": 20000
+   }
+  },
+  {
+   "id": "in_planes_sociales",
+   "rama": "interior",
+   "nombre": "Planes sociales",
+   "texto": "Ayuda a los desocupados después de la crisis de 2001.",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "in_reforma_94"
+   ],
+   "desde": "2002-01-01",
+   "hecho_antes_de": "2002-04-01",
+   "efectos": {
+    "estabilidad": 3,
+    "fondos": -50
+   }
+  },
+  {
+   "id": "in_juicios",
+   "rama": "interior",
+   "nombre": "Reabrir los juicios",
+   "texto": "Se anulan las leyes de perdón (2003-05).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_indultos",
+    "in_conadep"
+   ],
+   "desde": "2003-01-01",
+   "hecho_antes_de": "2005-06-14",
+   "efectos": {
+    "estabilidad": 2
+   }
+  },
+  {
+   "id": "in_reglamentacion",
+   "rama": "interior",
+   "nombre": "Reglamentar la Ley de Defensa",
+   "texto": "Las Fuerzas Armadas bajo conducción civil plena (2006).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_ley_defensa",
+    "in_juicios"
+   ],
+   "desde": "2006-01-01",
+   "hecho_antes_de": "2006-06-12",
+   "efectos": {
+    "estabilidad": 1,
+    "entrenamiento": 0.01
+   }
+  },
+  {
+   "id": "in_fondef",
+   "rama": "interior",
+   "nombre": "FONDEF: fondo para la defensa",
+   "texto": "Una parte fija del presupuesto para reequipar (2020).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "in_reglamentacion"
+   ],
+   "desde": "2020-09-01",
+   "hecho_antes_de": "2020-09-16",
+   "efectos": {
+    "fondos": 300
+   }
+  },
+  {
+   "id": "in_reforma_fuerzas",
+   "rama": "interior",
+   "nombre": "Reforma de las Fuerzas Armadas",
+   "texto": "Modernizar personal, sueldos y equipamiento (2024-26).",
+   "icono": "engranaje",
+   "dias": 70,
+   "requiere": [
+    "in_fondef"
+   ],
+   "desde": "2024-01-01",
+   "efectos": {
+    "entrenamiento": 0.03,
+    "fondos": 50
+   }
+  },
+  {
+   "id": "so_reclamo",
+   "rama": "soberania",
+   "nombre": "Reclamo por Malvinas",
+   "texto": "Las islas ocupadas por el Reino Unido desde 1833.",
+   "icono": "isla",
+   "dias": 35,
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "so_2065",
+   "rama": "soberania",
+   "nombre": "Resolución 2065 de la ONU",
+   "texto": "La ONU pide negociar la soberanía (1965).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "so_reclamo"
+   ],
+   "hecho_antes_de": "1965-12-16",
+   "efectos": {
+    "relacion": {
+     "GBR": -2,
+     "PER": 3,
+     "VEN": 3
+    }
+   }
+  },
+  {
+   "id": "so_comunicaciones",
+   "rama": "soberania",
+   "nombre": "Acuerdo de Comunicaciones",
+   "texto": "Vuelos de LADE y combustible de YPF para los isleños (1971).",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "so_2065"
+   ],
+   "hecho_antes_de": "1971-07-01",
+   "efectos": {
+    "relacion": {
+     "GBR": 5
+    }
+   }
+  },
+  {
+   "id": "so_thule",
+   "rama": "soberania",
+   "nombre": "Base en Thule del Sur",
+   "texto": "Una base argentina en las Sandwich del Sur (1976).",
+   "icono": "isla",
+   "dias": 35,
+   "requiere": [
+    "so_comunicaciones"
+   ],
+   "hecho_antes_de": "1977-01-01",
+   "efectos": {
+    "tension": 2,
+    "relacion": {
+     "GBR": -5
+    }
+   }
+  },
+  {
+   "id": "ex_malvinas",
+   "rama": "soberania",
+   "nombre": "Presión diplomática por Malvinas",
+   "texto": "La cuestión Malvinas en todos los foros.",
+   "icono": "isla",
+   "dias": 70,
+   "requiere": [
+    "so_comunicaciones"
+   ],
+   "efectos": {
+    "relacion": {
+     "GBR": -5,
+     "PER": 5,
+     "VEN": 5
+    },
+    "voluntad": 3
+   }
+  },
+  {
+   "id": "so_georgias",
+   "rama": "soberania",
+   "nombre": "Desembarco en las Georgias",
+   "texto": "Chatarreros y marinos en Puerto Leith (1982).",
+   "icono": "isla",
+   "dias": 35,
+   "requiere": [
+    "ex_malvinas"
+   ],
+   "desde": "1982-03-01",
+   "hecho_antes_de": "1982-04-03",
+   "efectos": {
+    "tension": 5,
+    "relacion": {
+     "GBR": -10
+    }
+   }
+  },
+  {
+   "id": "ex_plan_rosario",
+   "rama": "soberania",
    "nombre": "Plan de contingencia Malvinas",
    "texto": "Planes para recuperar las islas por la fuerza. Da justificación de guerra contra el Reino Unido.",
    "icono": "isla",
@@ -781,10 +3455,718 @@
     "ex_malvinas",
     "ar_atlantico"
    ],
+   "desde": "1981-12-01",
+   "hecho_antes_de": "1982-04-02",
    "efectos": {
     "justificacion": "GBR",
     "tension": 8,
     "voluntad": 5
+   }
+  },
+  {
+   "id": "so_defensa_islas",
+   "rama": "soberania",
+   "nombre": "Fortificar las islas",
+   "texto": "Trincheras, minas y artillería en Puerto Argentino.",
+   "icono": "isla",
+   "dias": 35,
+   "requiere": [
+    "ex_plan_rosario"
+   ],
+   "desde": "1982-04-02",
+   "efectos": {
+    "entrenamiento": 0.02,
+    "voluntad": 3
+   }
+  },
+  {
+   "id": "so_paraguas",
+   "rama": "soberania",
+   "nombre": "Paraguas de soberanía",
+   "texto": "Hablar de todo menos de soberanía (1989).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ex_malvinas",
+    "ex_madrid"
+   ],
+   "desde": "1989-01-01",
+   "hecho_antes_de": "1989-10-19",
+   "efectos": {
+    "relacion": {
+     "GBR": 10
+    }
+   }
+  },
+  {
+   "id": "so_pesca",
+   "rama": "soberania",
+   "nombre": "Acuerdos de pesca y petróleo",
+   "texto": "Cooperación en el Atlántico Sur (1995).",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "so_paraguas"
+   ],
+   "desde": "1995-01-01",
+   "hecho_antes_de": "1995-09-27",
+   "efectos": {
+    "divisas": 100,
+    "relacion": {
+     "GBR": 5
+    }
+   }
+  },
+  {
+   "id": "so_vuelos",
+   "rama": "soberania",
+   "nombre": "Vuelos a las islas",
+   "texto": "Argentinos con pasaporte pueden viajar a Malvinas (1999).",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "so_paraguas"
+   ],
+   "desde": "1999-01-01",
+   "hecho_antes_de": "1999-07-14",
+   "efectos": {
+    "relacion": {
+     "GBR": 5
+    }
+   }
+  },
+  {
+   "id": "so_denuncia",
+   "rama": "soberania",
+   "nombre": "Denunciar los acuerdos petroleros",
+   "texto": "Se rompe la cooperación de 1995 (2007).",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "so_pesca"
+   ],
+   "desde": "2007-01-01",
+   "hecho_antes_de": "2007-03-27",
+   "efectos": {
+    "relacion": {
+     "GBR": -10
+    },
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "so_descolonizacion",
+   "rama": "soberania",
+   "nombre": "Comité de Descolonización",
+   "texto": "Llevar el reclamo a la ONU cada año.",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ex_malvinas"
+   ],
+   "desde": "1964-01-01",
+   "hecho_antes_de": "2012-06-14",
+   "efectos": {
+    "relacion": {
+     "VEN": 3,
+     "BRA": 3,
+     "GBR": -2
+    }
+   }
+  },
+  {
+   "id": "so_plataforma",
+   "rama": "soberania",
+   "nombre": "Plataforma continental extendida",
+   "texto": "La ONU reconoce el límite exterior de la plataforma (2016).",
+   "icono": "globo",
+   "dias": 70,
+   "requiere": [
+    "so_descolonizacion"
+   ],
+   "desde": "2009-04-21",
+   "hecho_antes_de": "2016-03-11",
+   "efectos": {
+    "estabilidad": 1,
+    "voluntad": 2
+   }
+  },
+  {
+   "id": "so_ley_plataforma",
+   "rama": "soberania",
+   "nombre": "Ley de la plataforma",
+   "texto": "La Ley 27.557 fija los límites marítimos (2020).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "so_plataforma"
+   ],
+   "desde": "2020-01-01",
+   "hecho_antes_de": "2020-08-04",
+   "efectos": {
+    "voluntad": 1
+   }
+  },
+  {
+   "id": "so_tratado_antartico",
+   "rama": "soberania",
+   "nombre": "Tratado Antártico",
+   "texto": "La Antártida para la paz y la ciencia (1959).",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere": [
+    "so_reclamo"
+   ],
+   "hecho_antes_de": "1961-06-23",
+   "efectos": {
+    "tension": -1
+   }
+  },
+  {
+   "id": "so_marambio",
+   "rama": "soberania",
+   "nombre": "Base Marambio",
+   "texto": "La puerta de entrada a la Antártida, con pista de aterrizaje (1969).",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere": [
+    "so_tratado_antartico"
+   ],
+   "hecho_antes_de": "1969-10-29",
+   "efectos": {
+    "voluntad": 1
+   }
+  },
+  {
+   "id": "so_esperanza",
+   "rama": "soberania",
+   "nombre": "Familias en Base Esperanza",
+   "texto": "Nace Emilio Palma, el primer argentino nacido en la Antártida (1978).",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere": [
+    "so_marambio"
+   ],
+   "desde": "1977-01-01",
+   "hecho_antes_de": "1978-01-07",
+   "efectos": {
+    "voluntad": 2,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "so_irizar",
+   "rama": "soberania",
+   "nombre": "Rompehielos Almirante Irízar",
+   "texto": "Un rompehielos propio para la campaña antártica (1978).",
+   "icono": "hielo",
+   "dias": 70,
+   "requiere": [
+    "so_marambio"
+   ],
+   "desde": "1975-01-01",
+   "hecho_antes_de": "1978-12-15",
+   "efectos": {
+    "voluntad": 1,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "so_irizar_reparar",
+   "rama": "soberania",
+   "nombre": "Reparar el Irízar",
+   "texto": "Tras el incendio de 2007, vuelve a navegar (2017).",
+   "icono": "hielo",
+   "dias": 70,
+   "requiere": [
+    "so_irizar"
+   ],
+   "desde": "2007-04-10",
+   "hecho_antes_de": "2017-06-01",
+   "efectos": {
+    "voluntad": 1
+   }
+  },
+  {
+   "id": "so_polo_ushuaia",
+   "rama": "soberania",
+   "nombre": "Polo logístico antártico en Ushuaia",
+   "texto": "La base de apoyo para las campañas antárticas.",
+   "icono": "ancla",
+   "dias": 35,
+   "requiere": [
+    "so_irizar_reparar"
+   ],
+   "desde": "2016-01-01",
+   "efectos": {
+    "voluntad": 1,
+    "repuestos": 50
+   }
+  },
+  {
+   "id": "ex_antartida",
+   "rama": "soberania",
+   "nombre": "Política antártica",
+   "texto": "Bases y familias en la Antártida para reforzar el reclamo.",
+   "icono": "hielo",
+   "dias": 35,
+   "requiere": [
+    "so_marambio"
+   ],
+   "efectos": {
+    "voluntad": 2,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ej_fal",
+   "rama": "ejercito",
+   "nombre": "Fusil FAL argentino",
+   "texto": "El FN FAL fabricado en Rosario con licencia belga.",
+   "icono": "infanteria",
+   "dias": 35,
+   "requiere": [
+    "ej_servicio_militar"
+   ],
+   "hecho_antes_de": "1960-01-01",
+   "efectos": {
+    "equipo": 10
+   }
+  },
+  {
+   "id": "ej_suboficiales",
+   "rama": "ejercito",
+   "nombre": "Escuela de Suboficiales",
+   "texto": "La Sargento Cabral forma a los cuadros de tropa.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ej_servicio_militar"
+   ],
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "entrenamiento": 0.01
+   }
+  },
+  {
+   "id": "ej_amx13",
+   "rama": "ejercito",
+   "nombre": "AMX-13 y M113",
+   "texto": "Los primeros blindados modernos del Ejército.",
+   "icono": "blindada",
+   "dias": 35,
+   "requiere": [
+    "ej_reorganizacion"
+   ],
+   "hecho_antes_de": "1968-01-01",
+   "efectos": {
+    "equipo": 6
+   }
+  },
+  {
+   "id": "ej_sherman",
+   "rama": "ejercito",
+   "nombre": "Sherman Repotenciado",
+   "texto": "Los viejos Sherman con cañón francés de 105 mm.",
+   "icono": "blindada",
+   "dias": 35,
+   "requiere": [
+    "ej_amx13"
+   ],
+   "desde": "1976-01-01",
+   "hecho_antes_de": "1978-06-01",
+   "efectos": {
+    "equipo": 5
+   }
+  },
+  {
+   "id": "ej_helicopteros",
+   "rama": "ejercito",
+   "nombre": "Helicópteros Huey II",
+   "texto": "Helicópteros modernizados para la Aviación de Ejército.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "ej_aviacion_ejercito"
+   ],
+   "desde": "2000-01-01",
+   "hecho_antes_de": "2007-01-01",
+   "efectos": {
+    "equipo": 4
+   }
+  },
+  {
+   "id": "fa_pulqui",
+   "rama": "aire",
+   "nombre": "Pulqui II",
+   "texto": "El primer caza a reacción de América Latina, diseñado en Córdoba (1950).",
+   "icono": "avion",
+   "dias": 70,
+   "requiere": [
+    "fa_escuela"
+   ],
+   "hecho_antes_de": "1951-01-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "fa_lade",
+   "rama": "aire",
+   "nombre": "LADE",
+   "texto": "Líneas Aéreas del Estado: vuelos de fomento a la Patagonia.",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_escuela"
+   ],
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "fa_canberra",
+   "rama": "aire",
+   "nombre": "Bombarderos Canberra",
+   "texto": "Bombarderos británicos de la Fuerza Aérea (1970).",
+   "icono": "avion",
+   "dias": 35,
+   "requiere": [
+    "fa_modernizacion"
+   ],
+   "hecho_antes_de": "1970-12-01",
+   "efectos": {
+    "pilotos": 10
+   }
+  },
+  {
+   "id": "ar_escuela_naval",
+   "rama": "mar",
+   "nombre": "Escuela Naval Militar",
+   "texto": "Río Santiago forma a los oficiales de la Armada.",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ar_puerto_belgrano"
+   ],
+   "hecho_antes_de": "1946-01-01",
+   "efectos": {
+    "entrenamiento": 0.01
+   }
+  },
+  {
+   "id": "ar_orion",
+   "rama": "mar",
+   "nombre": "Patrulla marítima P-3 Orion",
+   "texto": "Aviones de exploración lejana sobre el mar.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "ar_control_mar"
+   ],
+   "desde": "1996-01-01",
+   "hecho_antes_de": "1997-01-01",
+   "efectos": {
+    "repuestos": 30,
+    "entrenamiento": 0.01
+   }
+  },
+  {
+   "id": "ar_pampa_azul",
+   "rama": "mar",
+   "nombre": "Pampa Azul",
+   "texto": "Ciencia y presencia en el Mar Argentino (2014).",
+   "icono": "barco",
+   "dias": 35,
+   "requiere": [
+    "ar_control_mar"
+   ],
+   "desde": "2014-01-01",
+   "hecho_antes_de": "2014-04-01",
+   "efectos": {
+    "puntos_diseno": 1,
+    "voluntad": 1
+   }
+  },
+  {
+   "id": "ind_reactivar_fm",
+   "rama": "industria",
+   "nombre": "Reactivar Fabricaciones Militares",
+   "texto": "Volver a producir en las fábricas que quedaron.",
+   "icono": "fabrica",
+   "dias": 35,
+   "requiere": [
+    "ind_privatizacion"
+   ],
+   "desde": "2004-01-01",
+   "hecho_antes_de": "2006-01-01",
+   "efectos": {
+    "equipo": 10,
+    "sector": {
+     "metalmecanica": 1
+    }
+   }
+  },
+  {
+   "id": "ci_mincyt",
+   "rama": "ciencia",
+   "nombre": "Ministerio de Ciencia",
+   "texto": "La ciencia con ministerio propio (2007).",
+   "icono": "escuela",
+   "dias": 35,
+   "requiere": [
+    "ci_conicet"
+   ],
+   "desde": "2007-01-01",
+   "hecho_antes_de": "2007-12-10",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_nanosatelites",
+   "rama": "ciencia",
+   "nombre": "Nanosatélites",
+   "texto": "Satélites chicos y baratos hechos en el país.",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ci_arsat"
+   ],
+   "desde": "2013-01-01",
+   "hecho_antes_de": "2016-01-01",
+   "efectos": {
+    "puntos_diseno": 1
+   }
+  },
+  {
+   "id": "ci_radar_meteo",
+   "rama": "ciencia",
+   "nombre": "Radares meteorológicos",
+   "texto": "Red de radares SINARAME de INVAP.",
+   "icono": "radar",
+   "dias": 35,
+   "requiere": [
+    "ci_invap"
+   ],
+   "desde": "2011-01-01",
+   "hecho_antes_de": "2015-01-01",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "ec_iapi",
+   "rama": "economia",
+   "nombre": "IAPI",
+   "texto": "El Estado compra y vende el comercio exterior (1946).",
+   "icono": "granos",
+   "dias": 35,
+   "requiere": [
+    "ec_ferrocarriles"
+   ],
+   "hecho_antes_de": "1946-06-01",
+   "efectos": {
+    "divisas": 200
+   }
+  },
+  {
+   "id": "ec_plan_quinquenal",
+   "rama": "economia",
+   "nombre": "Plan Quinquenal",
+   "texto": "Industria, rutas y energía con planificación (1947).",
+   "icono": "fabrica",
+   "dias": 70,
+   "requiere": [
+    "ec_iapi"
+   ],
+   "hecho_antes_de": "1947-01-01",
+   "efectos": {
+    "crecimiento": 0.003
+   }
+  },
+  {
+   "id": "ec_rodrigazo",
+   "rama": "economia",
+   "nombre": "Rodrigazo",
+   "texto": "El ajuste brutal de 1975.",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_plan_quinquenal"
+   ],
+   "hecho_antes_de": "1975-06-04",
+   "efectos": {
+    "estabilidad": -3
+   }
+  },
+  {
+   "id": "ec_blindaje",
+   "rama": "economia",
+   "nombre": "Blindaje financiero",
+   "texto": "Un rescate internacional que no alcanza (2000).",
+   "icono": "dinero",
+   "dias": 35,
+   "requiere": [
+    "ec_privatizaciones"
+   ],
+   "desde": "2000-01-01",
+   "hecho_antes_de": "2000-12-18",
+   "efectos": {
+    "divisas": 500,
+    "estabilidad": -1
+   }
+  },
+  {
+   "id": "ex_armas_ecuador",
+   "rama": "exterior",
+   "nombre": "Venta de armas a Ecuador y Croacia",
+   "texto": "Dinero por armas, en secreto y contra los compromisos firmados (1991-95).",
+   "icono": "misil",
+   "dias": 35,
+   "requiere": [
+    "ex_eeuu"
+   ],
+   "excluye": [
+    "ex_garante_peru"
+   ],
+   "desde": "1991-01-01",
+   "efectos": {
+    "divisas": 100,
+    "relacion": {
+     "PER": -15
+    },
+    "tension": 1
+   }
+  },
+  {
+   "id": "ex_garante_peru",
+   "rama": "exterior",
+   "nombre": "Garante de la paz Perú-Ecuador",
+   "texto": "Argentina garantiza el acuerdo de Itamaraty (1995-98).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "ex_eeuu"
+   ],
+   "excluye": [
+    "ex_armas_ecuador"
+   ],
+   "desde": "1995-02-01",
+   "hecho_antes_de": "1998-10-26",
+   "efectos": {
+    "relacion": {
+     "PER": 5,
+     "ECU": 5
+    }
+   }
+  },
+  {
+   "id": "ex_ushuaia",
+   "rama": "exterior",
+   "nombre": "Protocolo de Ushuaia",
+   "texto": "La democracia como condición del Mercosur (1998).",
+   "icono": "apreton",
+   "dias": 35,
+   "requiere": [
+    "ec_mercosur"
+   ],
+   "desde": "1998-01-01",
+   "hecho_antes_de": "1998-07-24",
+   "efectos": {
+    "relacion": {
+     "BRA": 3,
+     "URY": 3,
+     "PRY": 3
+    }
+   }
+  },
+  {
+   "id": "ex_g20",
+   "rama": "exterior",
+   "nombre": "Argentina en el G20",
+   "texto": "Un lugar entre las economías grandes del mundo (1999).",
+   "icono": "globo",
+   "dias": 35,
+   "requiere": [
+    "ex_eeuu"
+   ],
+   "desde": "1999-01-01",
+   "hecho_antes_de": "1999-12-15",
+   "efectos": {
+    "divisas": 100
+   }
+  },
+  {
+   "id": "ex_no_alca",
+   "rama": "exterior",
+   "nombre": "No al ALCA",
+   "texto": "La cumbre de Mar del Plata entierra el libre comercio continental (2005).",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "ex_unasur"
+   ],
+   "desde": "2005-01-01",
+   "hecho_antes_de": "2005-11-05",
+   "efectos": {
+    "relacion": {
+     "VEN": 5,
+     "BRA": 5
+    }
+   }
+  },
+  {
+   "id": "in_inteligencia",
+   "rama": "interior",
+   "nombre": "Ley de Inteligencia",
+   "texto": "Control del Congreso sobre los servicios (2001).",
+   "icono": "libro",
+   "dias": 35,
+   "requiere": [
+    "in_ley_seguridad"
+   ],
+   "desde": "2001-01-01",
+   "hecho_antes_de": "2001-12-03",
+   "efectos": {
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "so_veteranos",
+   "rama": "soberania",
+   "nombre": "Ley de Veteranos de Malvinas",
+   "texto": "Pensión y reconocimiento a los que pelearon (1990).",
+   "icono": "bandera",
+   "dias": 35,
+   "requiere": [
+    "so_defensa_islas"
+   ],
+   "desde": "1988-01-01",
+   "hecho_antes_de": "1990-01-01",
+   "efectos": {
+    "voluntad": 2,
+    "estabilidad": 1
+   }
+  },
+  {
+   "id": "so_darwin",
+   "rama": "soberania",
+   "nombre": "Identificar a los caídos en Darwin",
+   "texto": "Acuerdo humanitario con el Reino Unido y la Cruz Roja (2018).",
+   "icono": "paloma",
+   "dias": 35,
+   "requiere": [
+    "so_paraguas"
+   ],
+   "desde": "2016-01-01",
+   "hecho_antes_de": "2018-03-26",
+   "efectos": {
+    "relacion": {
+     "GBR": 5
+    },
+    "estabilidad": 1
    }
   }
  ]

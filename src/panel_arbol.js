@@ -17,7 +17,9 @@ const MARGEN_X = 30;
 const MARGEN_Y = 78;
 const ANCHO_NODO = 160;
 const ALTO_NODO = 104;
-const ESTADO = { hecho: 'Hecho', curso: 'En curso', disponible: 'Disponible', bloqueado: 'Falta lo anterior', cerrado: 'Cerrado por otra elección' };
+const ESTADO = { hecho: 'Hecho', curso: 'En curso', disponible: 'Disponible', bloqueado: 'Falta lo anterior', cerrado: 'Cerrado por otra elección', futuro: 'Todavía no' };
+const SEPARACION_RAMAS = 0.7; // columnas vacías entre una rama y otra
+const fechaCorta = (iso) => iso.split('-').reverse().join('/');
 
 export function iniciarArbol(acciones) {
   acc = acciones;
@@ -81,10 +83,62 @@ export function textoEfectos(ef = {}) {
   for (const [k, d] of Object.entries(ef.sector ?? {})) t.push(`${datos.reglas.economia.sectores[k]?.nombre ?? k} ${signo(d)} nivel`);
   if (ef.acuerdo) t.push(`${{ alianza: 'Alianza defensiva', comercio: 'Acuerdo comercial', no_agresion: 'Pacto de no agresión' }[ef.acuerdo.tipo]} con ${nombrePais(ef.acuerdo.con)}`);
   if (ef.fin_reclamo) t.push(`Se cierra el reclamo con ${nombrePais(ef.fin_reclamo)}`);
+  if (ef.pbi) t.push(`PBI ${ef.pbi > 0 ? '+' : ''}${(ef.pbi * 100).toLocaleString('es-AR')} %`);
+  if (ef.crecimiento) t.push(`Crecimiento ${ef.crecimiento > 0 ? '+' : ''}${(ef.crecimiento * 100).toLocaleString('es-AR')} % por año, para siempre`);
+  if (ef.reclutamiento) t.push(`Reclutamiento: ${datos.reglas.ejercito.reclutamiento[ef.reclutamiento]?.nombre ?? ef.reclutamiento}`);
   return t;
 }
 
-const pos = (n) => ({ x: MARGEN_X + n.x * COL, y: MARGEN_Y + n.y * FILA });
+// Lugar de cada cosa en la pantalla: cada rama en su bloque de columnas; dentro de la rama,
+// una fila por profundidad (lo que pide otra cosa de la misma rama va más abajo) y, en cada
+// fila, ordenado según dónde quedaron sus requisitos para que se crucen menos líneas.
+function disponer(arbol) {
+  if (arbol._lugar) return arbol._lugar;
+  const porId = new Map(arbol.nodos.map((n) => [n.id, n]));
+  const padresEnRama = (n) => [...(n.requiere ?? []), ...(n.requiere_alguno ?? [])].map((id) => porId.get(id)).filter((p) => p && p.rama === n.rama);
+  const prof = new Map();
+  const profundidad = (n) => {
+    if (prof.has(n.id)) return prof.get(n.id);
+    prof.set(n.id, 0);
+    const ps = padresEnRama(n);
+    const p = ps.length ? 1 + Math.max(...ps.map(profundidad)) : 0;
+    prof.set(n.id, p);
+    return p;
+  };
+  arbol.nodos.forEach(profundidad);
+  const lugar = new Map();
+  const ramas = [];
+  let x0 = 0;
+  for (const clave of Object.keys(arbol.ramas)) {
+    const nodos = arbol.nodos.filter((n) => n.rama === clave);
+    const niveles = [];
+    for (const n of nodos) (niveles[prof.get(n.id)] ??= []).push(n);
+    const ancho = Math.max(...niveles.map((l) => l?.length ?? 0));
+    const relativo = new Map();
+    niveles.forEach((lista, y) => {
+      if (!lista) return;
+      const medio = (n) => {
+        const ps = padresEnRama(n).filter((p) => relativo.has(p.id));
+        return ps.length ? ps.reduce((s, p) => s + relativo.get(p.id), 0) / ps.length : lista.indexOf(n);
+      };
+      lista.sort((a, b) => medio(a) - medio(b));
+      const corrimiento = (ancho - lista.length) / 2;
+      lista.forEach((n, k) => {
+        relativo.set(n.id, corrimiento + k);
+        lugar.set(n.id, { x: x0 + corrimiento + k, y });
+      });
+    });
+    ramas.push({ clave, x0, ancho });
+    x0 += ancho + SEPARACION_RAMAS;
+  }
+  arbol._lugar = { lugar, ramas, columnas: x0 - SEPARACION_RAMAS, filas: Math.max(...[...lugar.values()].map((p) => p.y)) + 1 };
+  return arbol._lugar;
+}
+
+const pos = (n) => {
+  const l = disponer(datos.arbol).lugar.get(n.id);
+  return { x: MARGEN_X + l.x * COL, y: MARGEN_Y + l.y * FILA };
+};
 
 function renderArbol() {
   const arbol = datos.arbol;
@@ -100,8 +154,9 @@ function renderArbol() {
     : h('div', { class: 'arbol-curso libre' }, h('b', {}, 'Nada en curso'), h('small', {}, 'Elegí lo siguiente')),
   h('small', { class: 'tenue' }, `${hechos} de ${nodos.length} hechos`));
 
-  const ancho = MARGEN_X * 2 + (Math.max(...nodos.map((n) => n.x)) + 1) * COL;
-  const alto = MARGEN_Y + (Math.max(...nodos.map((n) => n.y)) + 1) * FILA + 20;
+  const dispo = disponer(arbol);
+  const ancho = MARGEN_X * 2 + dispo.columnas * COL;
+  const alto = MARGEN_Y + dispo.filas * FILA + 20;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'arbol-conexiones');
   svg.setAttribute('width', ancho);
@@ -129,18 +184,26 @@ function renderArbol() {
     }
     for (const id of n.excluye ?? []) {
       const otro = porId.get(id);
-      if (!otro || otro.x < n.x) continue; // una sola línea por par
+      if (!otro || pos(otro).x < pos(n).x) continue; // una sola línea por par
       const a = pos(n);
       const c = pos(otro);
-      linea(`M${a.x + ANCHO_NODO} ${a.y + ALTO_NODO / 2} H${c.x}`, 'excluye');
+      if (a.y === c.y) linea(`M${a.x + ANCHO_NODO} ${a.y + ALTO_NODO / 2} H${c.x}`, 'excluye');
+      else linea(`M${a.x + ANCHO_NODO} ${a.y + ALTO_NODO / 2} L${c.x} ${c.y + ALTO_NODO / 2}`, 'excluye');
     }
   }
-  const cabeceras = Object.entries(arbol.ramas).map(([clave, r]) => {
-    const xs = nodos.filter((n) => n.rama === clave).map((n) => n.x);
-    const izq = MARGEN_X + Math.min(...xs) * COL;
-    const der = MARGEN_X + Math.max(...xs) * COL + ANCHO_NODO;
-    return h('div', { class: 'arbol-rama', style: `left:${izq}px;width:${der - izq}px` }, svgIcono(r.icono), h('span', {}, r.nombre));
+  const cabeceras = dispo.ramas.map(({ clave, x0, ancho: a }) => {
+    const r = arbol.ramas[clave];
+    const izq = MARGEN_X + x0 * COL;
+    return h('div', { class: 'arbol-rama', 'data-rama': clave, style: `left:${izq}px;width:${(a - 1) * COL + ANCHO_NODO}px` }, svgIcono(r.icono), h('span', {}, r.nombre));
   });
+  // Atajos a cada rama, con cuántas cosas se pueden empezar ya.
+  $('arbol-ramas').replaceChildren(...dispo.ramas.map(({ clave, x0 }) => {
+    const r = arbol.ramas[clave];
+    const listos = nodos.filter((n) => n.rama === clave && estadoNodo(n) === 'disponible').length;
+    return h('button', {
+      type: 'button', onclick: () => { $('arbol-escena').scrollTo({ left: Math.max(0, MARGEN_X + x0 * COL - 20), top: 0, behavior: 'smooth' }); },
+    }, svgIcono(r.icono), h('span', {}, r.nombre), listos ? h('b', {}, String(listos)) : null);
+  }));
   const fichas = nodos.map((n) => {
     const est = estadoNodo(n);
     const p = pos(n);
@@ -152,7 +215,7 @@ function renderArbol() {
     },
     h('span', { class: 'foco-icono' }, svgIcono(n.icono)),
     h('b', {}, n.nombre),
-    h('small', {}, curso ? `${Math.ceil(curso.horas / 24)} días` : est === 'hecho' ? 'Hecho' : `${n.dias} días`),
+    h('small', {}, curso ? `${Math.ceil(curso.horas / 24)} días` : est === 'hecho' ? 'Hecho' : est === 'futuro' ? `Desde ${n.desde.slice(0, 4)}` : `${n.dias} días`),
     curso ? h('i', { class: 'foco-avance', style: `width:${Math.round((1 - curso.horas / curso.total) * 100)}%` }) : null);
   });
   $('arbol-plano').style.width = `${ancho}px`;
@@ -175,6 +238,8 @@ function detalle(n) {
   if (n.requiere?.length) out.push(h('small', { class: 'tenue' }, `Pide antes: ${n.requiere.map(nombre).join(' y ')}`));
   if (n.requiere_alguno?.length) out.push(h('small', { class: 'tenue' }, `Pide antes alguno de: ${n.requiere_alguno.map(nombre).join(' o ')}`));
   if (n.excluye?.length) out.push(h('small', { class: 'tenue' }, `Cierra: ${n.excluye.map(nombre).join(', ')}`));
+  if (n.desde) out.push(h('small', { class: est === 'futuro' ? 'malo' : 'tenue' }, `Se puede empezar desde el ${fechaCorta(n.desde)}.`));
+  if (n.hecho_antes_de) out.push(h('small', { class: 'tenue' }, `En la historia real: ${fechaCorta(n.hecho_antes_de)}.`));
   if (est === 'hecho' && n.hecho_antes_de && n.hecho_antes_de <= (datos.escenario.fecha_inicio ?? '')) out.push(h('small', { class: 'tenue' }, 'Ya estaba hecho al empezar la partida.'));
   if (est === 'curso') out.push(medidor(1 - enCurso.horas / enCurso.total), h('small', { class: 'tenue' }, `Faltan ${Math.ceil(enCurso.horas / 24)} días`));
   if (est === 'disponible') {

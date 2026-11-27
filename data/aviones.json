@@ -1,5 +1,5 @@
 {
-  "_comentario": "Modelos de avión. Datos reales aproximados (velocidad máxima, radio de combate, carga). Los valores del juego (poder aire-aire y de ataque) salen de estos datos con la fórmula de data/reglas/aviacion.json, igual para todos. maniobra: 0 a 1, estimación. mantenimiento: parte de la flota que vuela cada día con repuestos normales. costo: millones de dólares de 1978 por avión, aproximado. fabricable_en: países que lo pueden fabricar (o fabricar bajo licencia). silueta: forma vista desde arriba (src/simbolos.js).",
+  "_comentario": "Modelos de avión. Datos reales aproximados (velocidad máxima, radio de combate, carga). Los valores del juego (poder aire-aire y de ataque) salen de estos datos con la fórmula de data/reglas/aviacion.json, igual para todos. maniobra: 0 a 1, estimación. mantenimiento: parte de la flota que vuela cada día con repuestos normales. costo: millones de dólares de 1978 por avión, aproximado. fabricable_en: países que lo pueden fabricar (o fabricar bajo licencia). silueta: forma vista desde arriba (src/simbolos.js). desde: año en que el modelo existe y se puede comprar o fabricar (sin dato: siempre).",
   "fuente": "Primera versión con fichas técnicas generales (Wikipedia y similares). A verificar con Wikidata y SIPRI.",
   "modelos": {
     "mirage3": {
@@ -245,6 +245,138 @@
       "mantenimiento": 0.5,
       "costo": 0.2,
       "silueta": "helice"
+    },
+    "super_etendard": {
+      "nombre": "Super Étendard",
+      "rol": "ataque",
+      "origen": "FRA",
+      "velocidad_kmh": 1180,
+      "radio_km": 650,
+      "carga_kg": 2100,
+      "canones": true,
+      "misiles_cortos": true,
+      "misiles_largos": false,
+      "maniobra": 0.45,
+      "noche": true,
+      "todo_tiempo": true,
+      "mantenimiento": 0.6,
+      "costo": 11,
+      "silueta": "flecha",
+      "desde": 1978
+    },
+    "pampa": {
+      "nombre": "FMA IA-63 Pampa",
+      "rol": "ataque_ligero",
+      "origen": "ARG",
+      "velocidad_kmh": 820,
+      "radio_km": 440,
+      "carga_kg": 1550,
+      "canones": true,
+      "misiles_cortos": false,
+      "misiles_largos": false,
+      "maniobra": 0.6,
+      "noche": false,
+      "todo_tiempo": false,
+      "mantenimiento": 0.75,
+      "costo": 5,
+      "silueta": "recta",
+      "fabricable_en": [
+        "ARG"
+      ],
+      "desde": 1988
+    },
+    "a4ar": {
+      "nombre": "A-4AR Fightinghawk",
+      "rol": "ataque",
+      "origen": "USA",
+      "velocidad_kmh": 1080,
+      "radio_km": 620,
+      "carga_kg": 4500,
+      "canones": true,
+      "misiles_cortos": true,
+      "misiles_largos": false,
+      "maniobra": 0.5,
+      "noche": true,
+      "todo_tiempo": true,
+      "mantenimiento": 0.6,
+      "costo": 8,
+      "silueta": "flecha",
+      "desde": 1997
+    },
+    "texan2": {
+      "nombre": "Beechcraft T-6 Texan II",
+      "rol": "ataque_ligero",
+      "origen": "USA",
+      "velocidad_kmh": 585,
+      "radio_km": 500,
+      "carga_kg": 1400,
+      "canones": false,
+      "misiles_cortos": false,
+      "misiles_largos": false,
+      "maniobra": 0.6,
+      "noche": true,
+      "todo_tiempo": false,
+      "mantenimiento": 0.8,
+      "costo": 6,
+      "silueta": "helice",
+      "desde": 2001
+    },
+    "pampa3": {
+      "nombre": "FAdeA IA-63 Pampa III",
+      "rol": "ataque_ligero",
+      "origen": "ARG",
+      "velocidad_kmh": 820,
+      "radio_km": 500,
+      "carga_kg": 1550,
+      "canones": true,
+      "misiles_cortos": true,
+      "misiles_largos": false,
+      "maniobra": 0.65,
+      "noche": true,
+      "todo_tiempo": false,
+      "mantenimiento": 0.75,
+      "costo": 9,
+      "silueta": "recta",
+      "fabricable_en": [
+        "ARG"
+      ],
+      "desde": 2016
+    },
+    "f16": {
+      "nombre": "F-16 Fighting Falcon",
+      "rol": "caza",
+      "origen": "USA",
+      "velocidad_kmh": 2120,
+      "radio_km": 550,
+      "carga_kg": 7700,
+      "canones": true,
+      "misiles_cortos": true,
+      "misiles_largos": true,
+      "maniobra": 0.9,
+      "noche": true,
+      "todo_tiempo": true,
+      "mantenimiento": 0.6,
+      "costo": 30,
+      "silueta": "delta_cola",
+      "desde": 1979
+    },
+    "jf17": {
+      "nombre": "JF-17 Thunder",
+      "rol": "caza",
+      "origen": "CHN",
+      "velocidad_kmh": 1900,
+      "radio_km": 650,
+      "carga_kg": 3600,
+      "canones": true,
+      "misiles_cortos": true,
+      "misiles_largos": true,
+      "maniobra": 0.8,
+      "noche": true,
+      "todo_tiempo": true,
+      "mantenimiento": 0.6,
+      "costo": 25,
+      "silueta": "delta_cola",
+      "desde": 2007
     }
   },
   "proveedores": {
@@ -254,6 +386,7 @@
     "GBR": "Reino Unido",
     "URS": "Unión Soviética",
     "ARG": "Argentina",
-    "BRA": "Brasil"
+    "BRA": "Brasil",
+    "CHN": "China"
   }
 }

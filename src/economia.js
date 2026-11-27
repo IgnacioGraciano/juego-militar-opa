@@ -329,6 +329,7 @@ export function actualizarDiaEconomia() {
     e.divisas += (e.pbi * pp.divisas_netas_por_pbi * (1 - bloqueo)) / 365 - (bloqueo ? (e.pbi * 0.01 * bloqueo) / 365 : 0);
     e.crecimiento = pp.crecimiento_base
       + Object.values(e.sectores).reduce((s, n) => s + n, 0) * (pp.crecimiento_por_nivel_industria ?? 0)
+      + (e.crecimientoExtra ?? 0)
       + (e.gastoMilitar - 0.03) * 100 * pp.crecimiento_por_punto_gasto
       + (enGuerraAhora ? pp.crecimiento_en_guerra : 0)
       + (e.tesoro < 0 ? -0.01 : 0);

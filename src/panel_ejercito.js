@@ -5,6 +5,7 @@
 //   Diseño: el diseñador de aviones y tanques.
 
 import { datos } from './datos.js';
+import { fechaLocal } from './tiempo.js';
 import { h, miles, dec, pct, plata, iconoUnidad, medidor } from './dom.js';
 import { svgPictograma, svgSilueta } from './simbolos.js';
 import { ejercito, tipos, leyDe, horasRestantes, relevarGeneral, mensaje, avisar } from './ejercito.js';
@@ -269,7 +270,10 @@ function pasoModelo(pais) {
   if (pedido.producto === 'barco') return pasoModeloBarco(pais);
   const avion = pedido.producto === 'avion';
   const catalogo = avion ? datos.aviones.modelos : datos.tanques.modelos;
-  let claves = Object.keys(catalogo).filter((k) => !catalogo[k].diseno || catalogo[k].pais_diseno === pais || catalogo[k].fabricable_en?.includes(pais));
+  // Solo lo que ya existe en la fecha de la partida.
+  const anio = fechaLocal().getUTCFullYear();
+  let claves = Object.keys(catalogo).filter((k) => (catalogo[k].desde ?? 0) <= anio)
+    .filter((k) => !catalogo[k].diseno || catalogo[k].pais_diseno === pais || catalogo[k].fabricable_en?.includes(pais));
   const roles = avion ? ['todos', ...Object.keys(ROLES).filter((r) => claves.some((k) => modelo(k).rol === r))] : [];
   if (avion && pedido.rol !== 'todos') claves = claves.filter((k) => modelo(k).rol === pedido.rol);
   if (pedido.origen === 'propio') claves = claves.filter((k) => fabricable(pais, k));
@@ -423,7 +427,7 @@ function pestanaDiseno(pais) {
 
 function disenoAvion(pais) {
   const r = datos.reglas.disenador.avion;
-  const bases = Object.entries(datos.aviones.modelos).filter(([, m]) => !m.diseno).map(([k]) => k);
+  const bases = Object.entries(datos.aviones.modelos).filter(([, m]) => !m.diseno && (m.desde ?? 0) <= fechaLocal().getUTCFullYear()).map(([k]) => k);
   diseno.base ??= escuadronesDe(pais)[0]?.modelo && !modelo(escuadronesDe(pais)[0].modelo).diseno ? escuadronesDe(pais)[0].modelo : bases[0];
   const base = datos.aviones.modelos[diseno.base];
   const { modelo: m, puntos, errores } = calcularAvion(diseno.base, diseno);
@@ -479,7 +483,7 @@ function modeloCalculado(m) {
 
 function disenoTanque(pais) {
   const r = datos.reglas.disenador.tanque;
-  const bases = Object.entries(datos.tanques.modelos).filter(([, t]) => !t.diseno).map(([k]) => k);
+  const bases = Object.entries(datos.tanques.modelos).filter(([, t]) => !t.diseno && (t.desde ?? 0) <= fechaLocal().getUTCFullYear()).map(([k]) => k);
   diseno.base ??= disenador.tanqueEnUso[pais] && !datos.tanques.modelos[disenador.tanqueEnUso[pais]].diseno ? disenador.tanqueEnUso[pais] : bases[0];
   const base = datos.tanques.modelos[diseno.base];
   const { tanque: t, puntos } = calcularTanque(diseno.base, diseno);

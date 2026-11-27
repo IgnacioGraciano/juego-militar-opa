@@ -369,7 +369,10 @@ export function aplicarEfectos(pais, ef) {
   if (ef.puntos_diseno) disenador.puntosExtra[pais] = (disenador.puntosExtra[pais] ?? 0) + ef.puntos_diseno;
   if (ef.aviones) recibirAviones(pais, ef.aviones.modelo, ef.aviones.cantidad);
   if (ef.tanque) fijarTanque(pais, ef.tanque);
-  if (ef.sector && e) for (const [s, d] of Object.entries(ef.sector)) e.sectores[s] = Math.min(10, e.sectores[s] + d);
+  if (ef.sector && e) for (const [s, d] of Object.entries(ef.sector)) e.sectores[s] = limitar(e.sectores[s] + d, 0, 10);
+  if (ef.pbi && e) e.pbi *= 1 + ef.pbi;
+  if (ef.crecimiento && e) e.crecimientoExtra = (e.crecimientoExtra ?? 0) + ef.crecimiento;
+  if (ef.reclutamiento && datos.reglas.ejercito.reclutamiento[ef.reclutamiento]) datos.escenario.reclutamiento[pais] = ef.reclutamiento;
   if (ef.fin_reclamo) diplomacia.reclamos = diplomacia.reclamos.filter((r) => !(r.de === pais && r.a === ef.fin_reclamo));
   if (ef.nodo && !diplomacia.arbol.hechos.includes(ef.nodo)) diplomacia.arbol.hechos.push(ef.nodo);
   if (ef.marca && !diplomacia.marcas.includes(ef.marca)) diplomacia.marcas.push(ef.marca);
@@ -391,6 +394,7 @@ export function estadoNodo(n) {
   if (a.hechos.includes(n.id)) return 'hecho';
   if (a.enCurso?.id === n.id) return 'curso';
   if ((n.excluye ?? []).some((x) => a.hechos.includes(x) || a.enCurso?.id === x)) return 'cerrado';
+  if (n.desde && hoyIso() < n.desde) return 'futuro';
   if (!(n.requiere ?? []).every((x) => a.hechos.includes(x))) return 'bloqueado';
   if (n.requiere_alguno?.length && !n.requiere_alguno.some((x) => a.hechos.includes(x))) return 'bloqueado';
   return 'disponible';
