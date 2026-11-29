@@ -19,6 +19,7 @@ import { $, h, miles, dec, pct, chipPais, iconoUnidad } from './dom.js';
 import { suministroEn, zona, NOMBRE_ZONA, provinciaApta, depositosDe, describirDeposito, capitalDe } from './suministro.js';
 import { escuadronesDe, disponibles as avionesListos, enAlcance, modelo, blancosEn } from './aviacion.js';
 import { actualizarBarra } from './panel_pais.js';
+import { textoClima } from './clima.js';
 
 const TERRENO = { llanura: 'Llanura', ciudad: 'Ciudad', selva: 'Selva', 'montaña': 'Montaña' };
 
@@ -118,6 +119,7 @@ export function mostrarProvincia(i) {
   const filas = [
     ['Terreno', `${TERRENO[p.terreno]} · frente de ${anchoFrente(i)} brigadas`],
     ['Costa', p.costera ? 'Sí' : 'No'],
+    ['Tiempo', textoClima(i)],
   ];
   if (dueno !== p.pais) filas.unshift(['Ocupada', `Era de ${nombrePais(p.pais)}`]);
   const suministroAca = suministroEn(jugador, i);

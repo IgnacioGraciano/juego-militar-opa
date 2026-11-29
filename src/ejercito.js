@@ -11,6 +11,7 @@ import { factorRecuperacion, zona, suministroEn } from './suministro.js';
 import { factorTanque, disenador } from './disenador.js';
 import { enlacesMaritimos } from './marina.js';
 import { ColaMinima } from './cola.js';
+import { factorMovimiento } from './clima.js';
 
 export const ejercito = {
   brigadas: [],
@@ -150,6 +151,7 @@ export function velocidadKmHora(b, conexion) {
   let v = tipos()[b.tipo].km_dia * (m[t]?.[b.tipo] ?? 1);
   if (conexion.estrecho) v *= m.estrecho;
   if (conexion.rio) v *= m.rio;
+  v *= factorMovimiento(conexion.j);
   // En casa se viaja por ruta y, si hay vía, en tren.
   if (datos.duenos[conexion.j] === b.pais) {
     v *= m.territorio_propio ?? 1;
@@ -440,18 +442,48 @@ export function disolverCuerpo(id) {
 }
 
 // Zona de defensa: el cuerpo reparte sus brigadas solo entre esas provincias.
-export function alternarZonaCuerpo(id, provincia) {
+// agregar: true suma, false saca, undefined alterna (para pintar la zona arrastrando).
+export function alternarZonaCuerpo(id, provincia, agregar) {
   const c = cuerpoPorId(id);
   if (!c || datos.duenos[provincia] !== c.pais) return;
   c.zona ??= [];
   const k = c.zona.indexOf(provincia);
-  if (k >= 0) c.zona.splice(k, 1);
-  else c.zona.push(provincia);
+  if (k >= 0 && agregar !== true) c.zona.splice(k, 1);
+  else if (k < 0 && agregar !== false) c.zona.push(provincia);
 }
 
 export function borrarZonaCuerpo(id) {
   const c = cuerpoPorId(id);
   if (c) c.zona = [];
+}
+
+// Zona de ataque: territorios enemigos hacia donde el cuerpo avanza solo, combate por combate.
+export function alternarAtaqueCuerpo(id, provincia, agregar) {
+  const c = cuerpoPorId(id);
+  if (!c || datos.duenos[provincia] === c.pais || !enGuerra(c.pais, datos.duenos[provincia])) return;
+  c.ataque ??= [];
+  const k = c.ataque.indexOf(provincia);
+  if (k >= 0 && agregar !== true) c.ataque.splice(k, 1);
+  else if (k < 0 && agregar !== false) c.ataque.push(provincia);
+}
+
+export function borrarAtaqueCuerpo(id) {
+  const c = cuerpoPorId(id);
+  if (c) c.ataque = [];
+}
+
+// Las brigadas que reciben una orden a mano (mover, atacar) dejan la zona de defensa de su
+// cuerpo: siguen adelante y no vuelven solas. Al volver a darle la zona al cuerpo, vuelven.
+export function sacarDeZona(brigadas) {
+  for (const b of brigadas) b.fueraDeZona = true;
+  for (const id of new Set(brigadas.map((b) => b.cuerpo))) {
+    const c = cuerpoPorId(id);
+    if (c?.zona?.length && brigadasDeCuerpo(id).every((b) => b.fueraDeZona)) c.zona = [];
+  }
+}
+
+export function volverAZona(id) {
+  for (const b of brigadasDeCuerpo(id)) b.fueraDeZona = false;
 }
 
 // Cuánto pesa cada provincia de la zona: la frontera con enemigos (y sus tropas) pide más.
@@ -472,7 +504,7 @@ export function repartirCuerpo(c) {
   if (!c) return;
   c.zona = (c.zona ?? []).filter((p) => datos.duenos[p] === c.pais);
   if (!c.zona.length) return;
-  const libres = brigadasDeCuerpo(c.id).filter((b) => !b.formacion && !b.operacion);
+  const libres = brigadasDeCuerpo(c.id).filter((b) => !b.formacion && !b.operacion && !b.fueraDeZona);
   if (!libres.length) return;
   const pesos = c.zona.map((p) => ({ p, w: pesoDefensa(c.pais, p) }));
   const total = pesos.reduce((s, x) => s + x.w, 0);

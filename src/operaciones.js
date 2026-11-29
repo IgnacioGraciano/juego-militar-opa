@@ -8,16 +8,16 @@
 //   Cada hora: Ventaja = raíz(P_ataque / P_defensa) x Azar(0,8 a 1,2).
 
 import { datos, nombrePais } from './datos.js';
-import { aLonLat, distanciaKm } from './geo.js';
-import { posicionSolEn, msUtc } from './tiempo.js';
+import { distanciaKm } from './geo.js';
 import { suministroEn, zona } from './suministro.js';
 import { aireEnFase, estimarAire, bombardeoAereo, escuadronPorId, escuadronesDe, disponibles as avionesListos, enAlcance } from './aviacion.js';
 import { sumarBajas } from './economia.js';
 import { enlacesMaritimos } from './marina.js';
 import { sumarBajasVoluntad } from './diplomacia.js';
+import { factorAtaque, factorAire } from './clima.js';
 import {
   ejercito, tipos, enGuerra, enemigosEn, brigadaPorId, cuerpoPorId, generalDe, calcularRuta,
-  ocupar, retirar, eliminarBrigada, ganarExperiencia, mensaje, avisar,
+  ocupar, retirar, eliminarBrigada, ganarExperiencia, mensaje, avisar, brigadasDeCuerpo, sacarDeZona,
 } from './ejercito.js';
 
 export const operaciones = { lista: [], siguienteId: 1 };
@@ -141,15 +141,6 @@ export function calcularCalidad(plan) {
 
 // ------------------------------------------------------------------ poder de combate
 
-function esDeNoche(prov, ms = msUtc()) {
-  const c = datos.provincias[prov].centroPos;
-  const { lon, lat } = aLonLat(c.x, c.y);
-  const s = posicionSolEn(ms);
-  const r = Math.PI / 180;
-  const cosZ = Math.sin(lat * r) * Math.sin(s.lat * r) + Math.cos(lat * r) * Math.cos(s.lat * r) * Math.cos((lon - s.lon) * r);
-  return cosZ < -0.05;
-}
-
 function poderBrigada(b, terreno, rol) {
   const t = tipos()[b.tipo];
   const base = rol === 'ataque' ? t.ataque : t.defensa * (1 + b.atrincheramiento);
@@ -174,9 +165,10 @@ export function multiplicadoresAtaque(op, atacantes, objetivo, ctx = {}) {
     ['Postura', mPostura],
     ['Artillería', op.artilleria?.ruptura ? c.artilleria_ruptura : 1],
     ['Sorpresa', op.detectada ? 1 : c.sorpresa],
-    ['Noche', ctx.noche ? c.noche_ataque : 1],
     ['Suministro', ctx.suministro ?? suministroEn(op.pais, objetivo)],
-    ['Apoyo aéreo', ctx.aire ?? op.aire?.multiplicador ?? 1],
+    // El mal tiempo achica el apoyo aéreo.
+    ['Apoyo aéreo', 1 + ((ctx.aire ?? op.aire?.multiplicador ?? 1) - 1) * factorAire(objetivo)],
+    ['Clima', factorAtaque(objetivo)],
     ['Desembarco', esDesembarco(op, objetivo) ? datos.reglas.marina.desembarco : 1],
     // Atacar desde varios territorios a la vez obliga al defensor a repartirse (el cerco ya lo cuenta).
     ['Desde varios lados', op.postura === 'cerco' || lados < 2 ? 1 : 1 + c.flanco_por_lado * (Math.min(lados, c.flanco_lados_maximos) - 1)],
@@ -290,9 +282,7 @@ export function predecir(plan, veces = 60) {
   const visto = reconocida(plan.pais, objetivo, plan);
   const conBombardeo = plan.artilleria.preparacion || plan.postura === 'desgaste';
   const horasBombardeo = conBombardeo ? C().bombardeo.horas : 0;
-  const inicio = msUtc() + (plan.diasPreparacion * 24 + horasBombardeo) * 3600e3;
   const maximo = cb.horas_maximas_prediccion;
-  const noche = Array.from({ length: maximo }, (_, h) => esDeNoche(objetivo, inicio + h * 3600e3));
   const aire = estimarAire(plan, objetivo, defensoresReales.length);
   const ctxAire = { aire: (plan.aviacion ?? []).length ? aire.multiplicador : 1, aireDefensa: aire.multiplicadorDefensa };
   const adyacente = (b) => datos.provincias[objetivo].conexiones.some((c) => c.j === b.provincia && datos.duenos[c.j] === plan.pais);
@@ -309,7 +299,7 @@ export function predecir(plan, veces = 60) {
     for (let h = 0; h < horasBombardeo; h++) bombardeoHora(op, de);
     let gano = false;
     for (let h = 0; h < maximo; h++) {
-      const r = horaDeCombate(op, at, de, objetivo, { noche: noche[h], ...ctxAire });
+      const r = horaDeCombate(op, at, de, objetivo, { ...ctxAire });
       if (r.fin) { gano = r.fin === 'quebrados'; if (gano) horasVictoria.push(h); break; }
       if (primera === null) primera = { pa: r.pa, pd: r.pd };
     }
@@ -533,7 +523,7 @@ function horaDeBatalla(op) {
   const atacantes = atacantesEnPosicion(op, objetivo);
   let r;
   if (!defensores.some(puedePelear)) r = { fin: 'quebrados' };
-  else r = horaDeCombate(op, atacantes, defensores, objetivo, { noche: esDeNoche(objetivo), suministro: suministroEn(op.pais, objetivo) });
+  else r = horaDeCombate(op, atacantes, defensores, objetivo, { suministro: suministroEn(op.pais, objetivo) });
   if (!r.fin) {
     sumarBajasOp(op, r.bajasA, r.bajasD);
     // Balance de la batalla (para la barra del mapa): organización ponderada de cada lado.
@@ -635,6 +625,49 @@ function proximoHaciaZona(op, desde) {
     .sort((a, b) => a.puntaje - b.puntaje);
   if (!candidatas.length) return { fin: 'No hay por dónde seguir hacia la zona objetivo.' };
   return { prov: candidatas[0].i };
+}
+
+// ------------------------------------------------------------------ ofensivas de los cuerpos
+
+// Cuerpos con zona de ataque: si no tienen una operación en curso y sus brigadas están
+// organizadas, lanzan la siguiente hacia la zona (las de "mitad" dejan la otra mitad
+// defendiendo). Las que atacan salen de la zona de defensa y no vuelven solas.
+export function actualizarOfensivas() {
+  const ro = C().ofensiva;
+  for (const c of ejercito.cuerpos) {
+    if (!c.ataque?.length) continue;
+    const falta = c.ataque.filter((p) => datos.duenos[p] !== c.pais && enGuerra(c.pais, datos.duenos[p]));
+    if (!falta.length) {
+      c.ataque = [];
+      mensaje(`El ${c.nombre} llegó a su objetivo.`, 'bueno', c.pais, 'aviso');
+      avisar('cambio');
+      continue;
+    }
+    if (operaciones.lista.some((o) => o.cuerpo === c.id && o.estado !== 'terminada')) continue;
+    let listas = brigadasDeCuerpo(c.id).filter((b) => !b.formacion && !b.operacion);
+    if (!listas.length) continue;
+    // Las que ya atacaron (o recibieron órdenes) van primero; con "mitad" y zona de defensa,
+    // la otra mitad se queda defendiendo.
+    const total = brigadasDeCuerpo(c.id).length;
+    const maximo = c.parteAtaque === 'mitad' && c.zona?.length ? Math.max(1, Math.floor(total / 2)) : total;
+    listas = [...listas.filter((b) => b.fueraDeZona), ...listas.filter((b) => !b.fueraDeZona)].slice(0, maximo);
+    if (!listas.length) continue;
+    const org = listas.reduce((s, b) => s + b.organizacion, 0) / listas.length;
+    if (org < ro.organizacion_minima) continue;
+    // Desde dónde: la provincia donde hay más brigadas del cuerpo.
+    const cuenta = new Map();
+    for (const b of listas) cuenta.set(b.provincia, (cuenta.get(b.provincia) ?? 0) + 1);
+    const desde = [...cuenta].sort((a, b) => b[1] - a[1])[0][0];
+    const r = proximoHaciaZona({ pais: c.pais, zona: falta }, desde);
+    if (r.fin) continue;
+    const plan = planInicial(c.pais, r.prov, listas);
+    if (plan.eje < 0 || !plan.fuerzas.length) continue;
+    plan.zona = falta.slice();
+    plan.cuerpo = c.id;
+    plan.diasPreparacion = ro.dias_preparacion;
+    plan.postura = ejesPosibles(c.pais, r.prov).length >= 2 && plan.fuerzas.length >= 2 ? 'cerco' : 'frontal';
+    if (!lanzarOperacion(plan)) sacarDeZona(plan.fuerzas.map(brigadaPorId).filter(Boolean));
+  }
 }
 
 export function operacionesActivas(pais) {

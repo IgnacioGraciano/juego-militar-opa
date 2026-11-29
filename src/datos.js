@@ -83,7 +83,7 @@ export async function cargarDatos(escenario = '1978') {
   const t0 = performance.now();
   const [paises, geom, prov, ciud, puer, rios, lagos, reg, bases, esc, rEjercito, rCombate, hist,
     rAviacion, rSuministro, rEconomia, aviones, trenes, rDisenador, rMarina, rDiplomacia, barcos, zonas, tanques,
-    diplomacia, eventosEscenario] = await Promise.all([
+    diplomacia, eventosEscenario, rClima] = await Promise.all([
     leerJson('data/paises.json'),
     leerJson('data/mapa/geometria.json'),
     leerJson('data/mapa/provincias.json'),
@@ -110,6 +110,7 @@ export async function cargarDatos(escenario = '1978') {
     leerJson('data/tanques.json'),
     leerJson(`data/diplomacia/${escenario}.json`),
     leerJson(`data/eventos/${escenario}.json`),
+    leerJson('data/reglas/clima.json'),
   ]);
   datos.barcos = barcos;
   datos.tanques = tanques;
@@ -122,7 +123,7 @@ export async function cargarDatos(escenario = '1978') {
   datos.radioZonaKm = zonas.radio_km;
   datos.reglas = {
     ejercito: rEjercito, combate: rCombate, aviacion: rAviacion, suministro: rSuministro, economia: rEconomia,
-    disenador: rDisenador, marina: rMarina, diplomacia: rDiplomacia,
+    disenador: rDisenador, marina: rMarina, diplomacia: rDiplomacia, clima: rClima,
   };
   datos.aviones = aviones;
   datos.trenes = trenes.trenes.map((t) => aLinea(t));

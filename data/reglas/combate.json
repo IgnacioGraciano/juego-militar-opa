@@ -147,5 +147,10 @@
   },
   "_flanco_comentario": "Atacar un territorio desde varios territorios vecinos a la vez: +flanco_por_lado por cada lado extra, contando hasta flanco_lados_maximos lados (la postura de cerco ya lo tiene en cuenta).",
   "flanco_por_lado": 0.1,
-  "flanco_lados_maximos": 3
+  "flanco_lados_maximos": 3,
+  "_ofensiva_comentario": "Cuerpos con zona de ataque: lanzan la operación siguiente solos cuando sus brigadas tienen al menos organizacion_minima (promedio), con dias_preparacion de preparación.",
+  "ofensiva": {
+    "organizacion_minima": 0.6,
+    "dias_preparacion": 1
+  }
 }

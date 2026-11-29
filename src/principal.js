@@ -2,6 +2,8 @@
 // las órdenes a las tropas y el dibujo.
 
 import { iniciarNoticias } from './noticias.js';
+import { iniciarOrdenes, mostrarOrdenes } from './ordenes.js';
+import { iniciarClima, actualizarDiaClima } from './clima.js';
 import { iniciarBarraEjercito, actualizarBarraEjercito } from './barra_ejercito.js';
 import { iniciarArbol, abrirArbol, cerrarArbol, arbolAbierto, refrescarArbol } from './panel_arbol.js';
 import { datos, cargarDatos, provinciaEn } from './datos.js';
@@ -10,16 +12,17 @@ import { Mapa } from './mapa.js';
 import { dibujarEtiquetas } from './etiquetas.js';
 import { dibujarUnidades, fichaEn, posicionesBrigadas } from './unidades.js';
 import {
-  tiempo, iniciarTiempo, avanzarTiempo, alternarPausa, fijarVelocidad, acelerar, frenar, posicionSol,
+  tiempo, iniciarTiempo, avanzarTiempo, alternarPausa, fijarVelocidad, acelerar, frenar,
 } from './tiempo.js';
 import {
   ejercito, generarEjercitos, actualizarHora, ordenarMovimiento, enemigosEn, enGuerra, declararGuerra,
   cuerpoPorId, brigadasDeCuerpo, formarCuerpo, pasarACuerpo, sacarDeCuerpo, disolverCuerpo, alternarZonaCuerpo,
-  borrarZonaCuerpo, repartirCuerpo,
+  borrarZonaCuerpo, repartirCuerpo, alternarAtaqueCuerpo, borrarAtaqueCuerpo, sacarDeZona, volverAZona,
   reclutar, brigadaPorId, calcularRuta, mensaje,
 } from './ejercito.js';
 import {
   operaciones, actualizarOperaciones, planInicial, lanzarOperacion, cancelarOperacion, sacarDeOperacion, ejesPosibles,
+  actualizarOfensivas, predecir,
 } from './operaciones.js';
 import {
   iniciarInterfaz, actualizarReloj, actualizarResumen, mostrarCursor, mostrarProvincia, mostrarTropas,
@@ -116,7 +119,7 @@ function dibujar() {
   ctx.drawImage(base.lienzo, 0, 0);
   aplicarCamara(ctx);
   mapa.resaltadas = zonasVisibles();
-  mapa.dibujarEncima(ctx, camara, posicionSol());
+  mapa.dibujarEncima(ctx, camara);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dibujarUnidades(ctx, camara, {
     jugador, seleccion: estado.seleccion, plan: planActual(), rutaVista: estado.rutaVista, vista: mapa.vista, alcance: alcanceVisible(),
@@ -148,8 +151,9 @@ function cuerpoElegido() {
 // Zonas a resaltar en el mapa: la del cuerpo que se edita o se eligió, y las de los planes.
 function zonasVisibles() {
   const z = [];
-  const c = estado.modo === 'zona' ? cuerpoPorId(estado.cuerpoZona) : cuerpoElegido();
-  if (c?.zona?.length) z.push({ provincias: c.zona, color: '226, 196, 120' });
+  const c = estado.modo === 'zona' || estado.modo === 'zonaAtaque' ? cuerpoPorId(estado.cuerpoZona) : cuerpoElegido();
+  if (c?.zona?.length) z.push({ provincias: c.zona, color: '124, 196, 106' });
+  if (c?.ataque?.length) z.push({ provincias: c.ataque.filter((p) => datos.duenos[p] !== jugador), color: '214, 72, 52', rayado: true });
   const plan = planActual();
   if (plan?.zona?.length) z.push({ provincias: plan.zona, color: '214, 72, 52', rayado: true });
   for (const op of operaciones.lista) {
@@ -174,7 +178,9 @@ function alcanceVisible() {
 function refrescarPaneles() {
   if (estado.escuadron != null && !escuadronPorId(estado.escuadron)) estado.escuadron = null;
   if (estado.flota != null && !flotaPorId(estado.flota)) estado.flota = null;
-  mostrarTropas(estado.seleccion);
+  if (!estado.seleccion.size) estado.detalles = false;
+  mostrarTropas(estado.detalles ? estado.seleccion : new Set());
+  mostrarOrdenes(estado.detalles || estado.escuadron != null || estado.flota != null ? new Set() : estado.seleccion, estado.modo);
   mostrarEscuadron(estado.escuadron);
   mostrarFlota(estado.flota);
   const conTropas = estado.seleccion.size > 0 || estado.escuadron != null || estado.flota != null;
@@ -193,11 +199,14 @@ function fijarModo(modo) {
     mover: 'Elegí el destino · Esc para cancelar',
     blanco: 'Elegí la provincia enemiga a atacar desde el aire · Esc para cancelar',
     base: 'Elegí una provincia tuya con base aérea · Esc para cancelar',
-    objetivo: 'Elegí la provincia enemiga a atacar · Esc para cancelar',
-    zona: `Zona de defensa del ${cuerpoPorId(estado.cuerpoZona)?.nombre ?? 'cuerpo'}: tocá provincias tuyas para sumarlas o sacarlas · Esc o Listo para terminar`,
+    objetivo: 'Elegí el territorio enemigo para planear la operación · Esc para cancelar',
+    atacar: 'Elegí el territorio enemigo: atacan ya · Esc para cancelar',
+    zona: `Zona de defensa del ${cuerpoPorId(estado.cuerpoZona)?.nombre ?? 'cuerpo'}: pintá territorios tuyos (arrastrando o con clics) · Enter o Esc para terminar`,
+    zonaAtaque: `Zona de ataque del ${cuerpoPorId(estado.cuerpoZona)?.nombre ?? 'cuerpo'}: pintá territorios enemigos hasta donde tiene que llegar · Enter o Esc para terminar`,
     plan: null,
     normal: null,
   }[modo]);
+  if (estado.seleccion.size) mostrarOrdenes(estado.detalles ? new Set() : estado.seleccion, modo);
   marcar();
 }
 
@@ -248,6 +257,7 @@ function soltarTodo() {
   if (estado.alcanceFijo) { estado.alcance = null; estado.alcanceFijo = false; marcar(); return; }
   if (estado.modo === 'plan') { cerrarPlan(); fijarModo('normal'); return; }
   if (estado.modo === 'zona') { acciones.terminarZona(); return; }
+  if (estado.modo === 'zonaAtaque') { acciones.terminarZonaAtaque(); return; }
   if (estado.modo !== 'normal') { fijarModo('normal'); return; }
   if (estado.seleccion.size || estado.escuadron != null || estado.flota != null) {
     estado.seleccion.clear();
@@ -271,6 +281,7 @@ function liberarElegidas() {
 function moverElegidas(destino) {
   const errores = [];
   liberarElegidas();
+  sacarDeZona(tropasElegidas());
   for (const b of tropasElegidas()) {
     const e = ordenarMovimiento(b, destino);
     if (e) errores.push(e);
@@ -296,6 +307,7 @@ function ordenSobre(destino) {
     plan.artilleria = { preparacion: false, ruptura: true, explotacion: false };
     const e = lanzarOperacion(plan);
     if (e) mensaje(e, 'malo', jugador, 'aviso');
+    else sacarDeZona(plan.fuerzas.map(brigadaPorId).filter(Boolean));
     estado.seleccion.clear();
     refrescarPaneles();
     return;
@@ -351,6 +363,76 @@ function clicEnPlan(i) {
   marcar();
 }
 
+// Una orden de la barra de órdenes (o su atajo de teclado) para las tropas elegidas.
+function darOrden(clave) {
+  const lista = tropasElegidas();
+  if (!lista.length) return;
+  if (clave === 'mover') fijarModo('mover');
+  else if (clave === 'atacar') fijarModo('atacar');
+  else if (clave === 'planear') fijarModo('objetivo');
+  else if (clave === 'defensa' || clave === 'ataque') {
+    // Hace falta un cuerpo: si las elegidas no son un cuerpo entero, se forma uno con ellas.
+    let c = cuerpoElegido();
+    if (!c) {
+      formarCuerpo(jugador, lista.map((b) => b.id));
+      c = cuerpoPorId(lista[0].cuerpo);
+    }
+    if (!c) return;
+    estado.cuerpoZona = c.id;
+    fijarModo(clave === 'defensa' ? 'zona' : 'zonaAtaque');
+  } else if (clave === 'alto') {
+    for (const b of lista) {
+      if (b.operacion) sacarDeOperacion(b);
+      b.mov = null;
+    }
+    const c = cuerpoElegido();
+    if (c) borrarAtaqueCuerpo(c.id);
+    mensaje('Las tropas frenan donde están.', 'info', jugador, 'aviso');
+  } else if (clave === 'detalles') {
+    estado.detalles = true;
+  }
+  refrescarPaneles();
+}
+
+// Pintar la zona arrastrando: el primer territorio decide si se suma o se saca.
+function pintarZona(prov, empezar) {
+  if (prov < 0 || estado.cuerpoZona == null) return;
+  const c = cuerpoPorId(estado.cuerpoZona);
+  if (!c) return;
+  const ataque = estado.modo === 'zonaAtaque';
+  if (empezar) estado.pintar = { agregar: !(ataque ? c.ataque ?? [] : c.zona ?? []).includes(prov), ultimo: -1 };
+  if (!estado.pintar || estado.pintar.ultimo === prov) return;
+  estado.pintar.ultimo = prov;
+  if (ataque) alternarAtaqueCuerpo(c.id, prov, estado.pintar.agregar);
+  else alternarZonaCuerpo(c.id, prov, estado.pintar.agregar);
+  marcar();
+}
+
+// Al pasar el mouse por un territorio enemigo con tropas elegidas: cuánto saldría atacarlo.
+const previas = new Map();
+function vistaPreviaAtaque(prov) {
+  const lista = tropasElegidas().filter((b) => !b.formacion);
+  if (!lista.length || prov < 0 || datos.duenos[prov] === jugador || !enGuerra(jugador, datos.duenos[prov])) return null;
+  const clave = `${prov}|${lista.map((b) => b.id).join(',')}|${tiempo.horas >> 2}`;
+  if (!previas.has(clave)) {
+    if (previas.size > 200) previas.clear();
+    let texto;
+    if (!ejesPosibles(jugador, prov).length) texto = 'no limita con territorio tuyo';
+    else {
+      const plan = planInicial(jugador, prov, lista);
+      if (plan.eje < 0 || !plan.fuerzas.length) texto = 'tus tropas no llegan';
+      else {
+        plan.rapida = true;
+        plan.diasPreparacion = 0;
+        const pr = predecir(plan, 16);
+        texto = `${Math.round(pr.probGanar * 100)} %${pr.dias != null ? ` · unos ${Math.max(1, Math.round(pr.dias))} d` : ''}`;
+      }
+    }
+    previas.set(clave, `Atacar ${datos.provincias[prov].nombre}: ${texto} · clic derecho`);
+  }
+  return previas.get(clave);
+}
+
 const acciones = {
   reclutar: (tipo, prov) => {
     const e = reclutar(jugador, tipo, prov);
@@ -398,6 +480,7 @@ const acciones = {
     const c = cuerpoPorId(estado.cuerpoZona);
     fijarModo('normal');
     if (c) {
+      volverAZona(c.id);
       repartirCuerpo(c);
       if (c.zona.length) mensaje(`El ${c.nombre} defiende ${c.zona.length} provincia(s) y reparte sus brigadas solo.`, 'info', jugador, 'aviso');
     }
@@ -405,7 +488,21 @@ const acciones = {
     refrescarPaneles();
   },
   borrarZona: (id) => { borrarZonaCuerpo(id); refrescarPaneles(); marcar(); },
-  modoZona: () => estado.modo === 'zona',
+  borrarAtaque: (id) => { borrarAtaqueCuerpo(id); refrescarPaneles(); marcar(); },
+  parteAtaque: (id, parte) => { const c = cuerpoPorId(id); if (c) c.parteAtaque = parte; refrescarPaneles(); },
+  modoZona: () => estado.modo === 'zona' || estado.modo === 'zonaAtaque',
+  soltarTropas: () => { estado.seleccion.clear(); fijarModo('normal'); refrescarPaneles(); },
+  orden: (clave) => darOrden(clave),
+  terminarZonaAtaque: () => {
+    const c = cuerpoPorId(estado.cuerpoZona);
+    fijarModo('normal');
+    estado.cuerpoZona = null;
+    if (c?.ataque?.length) {
+      mensaje(`El ${c.nombre} va a atacar hacia ${c.ataque.length} territorio(s), combate por combate.`, 'info', jugador, 'aviso');
+      actualizarOfensivas();
+    }
+    refrescarPaneles();
+  },
   // Ir a una batalla: centra el mapa y abre la ficha de la provincia con el detalle.
   verBatalla: (prov) => {
     estado.seleccion.clear();
@@ -473,6 +570,7 @@ const acciones = {
 function fijarVista(vista) {
   mapa.vista = vista;
   for (const b of document.querySelectorAll('.vistas button')) b.setAttribute('aria-pressed', String(b.dataset.vista === vista));
+  document.getElementById('leyenda-clima').hidden = vista !== 'clima';
   marcar();
 }
 for (const b of document.querySelectorAll('.vistas button')) b.addEventListener('click', () => fijarVista(b.dataset.vista));
@@ -501,6 +599,7 @@ function lanzar(rapida) {
   }
   const e = lanzarOperacion(plan);
   if (e) { mensaje(e, 'malo', jugador, 'aviso'); return; }
+  sacarDeZona([...plan.fuerzas, ...plan.reservas].map(brigadaPorId).filter(Boolean));
   cerrarPlan();
   fijarModo('normal');
   estado.seleccion.clear();
@@ -550,8 +649,11 @@ function clic(p, boton, shift) {
     return;
   }
   if (estado.modo === 'plan') { clicEnPlan(prov); return; }
-  if (estado.modo === 'zona') {
-    if (prov >= 0 && datos.duenos[prov] === jugador) { alternarZonaCuerpo(estado.cuerpoZona, prov); refrescarPaneles(); marcar(); }
+  if (estado.modo === 'zona' || estado.modo === 'zonaAtaque') return; // se pinta al apretar (ver pintarZona)
+  if (estado.modo === 'atacar') {
+    fijarModo('normal');
+    if (prov >= 0 && datos.duenos[prov] !== jugador && enGuerra(jugador, datos.duenos[prov])) ordenSobre(prov);
+    else mensaje('Elegí un territorio de un país con el que estés en guerra.', 'malo', jugador, 'aviso');
     return;
   }
   if (estado.modo === 'base') {
@@ -598,6 +700,11 @@ lienzo.addEventListener('pointerdown', (e) => {
   if (punteros.size === 1) {
     inicio = { ...p, boton: e.button, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, mouse: e.pointerType === 'mouse' };
     arrastrando = false;
+    if ((estado.modo === 'zona' || estado.modo === 'zonaAtaque') && e.button === 0) {
+      const m = camara.pantallaAMundo(p.x, p.y);
+      inicio.pintando = true;
+      pintarZona(provinciaEn(m.x, m.y), true);
+    }
   } else if (punteros.size === 2) {
     const [a, b] = [...punteros.values()];
     pellizco = { distancia: Math.hypot(a.x - b.x, a.y - b.y), zoom: camara.zoom };
@@ -612,7 +719,7 @@ lienzo.addEventListener('pointermove', (e) => {
     const prov = provinciaEn(m.x, m.y);
     if (prov !== mapa.bajoCursor) {
       mapa.bajoCursor = prov;
-      mostrarCursor(prov);
+      mostrarCursor(prov, estado.seleccion.size && (estado.modo === 'normal' || estado.modo === 'atacar') ? vistaPreviaAtaque(prov) : null);
       marcar();
     }
     lienzo.style.cursor = fichaEn(p.x, p.y) ? 'pointer' : estado.modo !== 'normal' && estado.modo !== 'plan' ? 'crosshair' : prov >= 0 ? 'pointer' : 'grab';
@@ -621,6 +728,11 @@ lienzo.addEventListener('pointermove', (e) => {
   }
   const anterior = punteros.get(e.pointerId);
   punteros.set(e.pointerId, p);
+  if (inicio?.pintando && punteros.size === 1) {
+    const m = camara.pantallaAMundo(p.x, p.y);
+    pintarZona(provinciaEn(m.x, m.y), false);
+    return;
+  }
   if (punteros.size === 2 && pellizco) {
     const [a, b] = [...punteros.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -653,7 +765,10 @@ function soltar(e) {
   punteros.delete(e.pointerId);
   if (punteros.size < 2) pellizco = null;
   if (punteros.size === 0) {
-    if (estado.caja) {
+    if (inicio?.pintando) {
+      estado.pintar = null;
+      refrescarPaneles();
+    } else if (estado.caja) {
       cerrarCaja(inicio.shift || inicio.ctrl);
     } else if (e.type === 'pointerup' && !arrastrando && inicio && (inicio.boton === 0 || inicio.boton === 2)) {
       clic(posLocal(e), inicio.boton, inicio.shift || inicio.ctrl);
@@ -703,6 +818,8 @@ lienzo.addEventListener('wheel', (e) => {
 // ------------------------------------------------------------------ teclado
 
 const teclas = new Set();
+// Atajos de la barra de órdenes (con tropas elegidas). WASD mueve el mapa.
+const ATAJOS = { m: 'mover', t: 'atacar', o: 'planear', z: 'defensa', x: 'ataque', h: 'alto', i: 'detalles' };
 window.addEventListener('keydown', (e) => {
   if (e.target.closest?.('input, textarea, select')) return;
   const k = e.key.toLowerCase();
@@ -719,9 +836,10 @@ window.addEventListener('keydown', (e) => {
   } else if (k >= '1' && k <= '5') fijarVelocidad(Number(k));
   else if (k === '+' || k === '=') acelerar();
   else if (k === '-') frenar();
-  else if (k === 'n') { mapa.nocheActiva = !mapa.nocheActiva; marcar(); }
-  else if (k === 'v') fijarVista(mapa.vista === 'suministro' ? 'politica' : 'suministro');
+  else if (k === 'v') fijarVista({ politica: 'suministro', suministro: 'clima', clima: 'politica' }[mapa.vista] ?? 'politica');
   else if (k === 'escape') soltarTodo();
+  else if (k === 'enter' && (estado.modo === 'zona' || estado.modo === 'zonaAtaque')) soltarTodo();
+  else if (estado.seleccion.size && ATAJOS[k]) darOrden(ATAJOS[k]);
   else return;
   e.preventDefault();
 });
@@ -736,7 +854,7 @@ function cuadro(ahora) {
   ultimo = ahora;
 
   avanzarTiempo(dt);
-  if (!tiempo.pausado && (mapa.nocheActiva || ejercito.brigadas.some((b) => b.mov))) marcar();
+  if (!tiempo.pausado && ejercito.brigadas.some((b) => b.mov)) marcar();
 
   let dx = 0, dy = 0;
   if (teclas.has('a') || teclas.has('arrowleft')) dx += 1;
@@ -768,9 +886,11 @@ function alPasarHora() {
   actualizarHoraMarina();
   actualizarHoraDiplomacia();
   actualizarOperaciones();
+  if (tiempo.horas % 6 === 0) actualizarOfensivas();
   if (tiempo.horas % 24 === 0) {
     const dia = tiempo.horas / 24;
     actualizarDiaSuministro();
+    actualizarDiaClima();
     mapa.versionSuministro++;
     actualizarDiaEconomia();
     actualizarDiaAviacion(dia);
@@ -812,6 +932,7 @@ async function arrancar(guardado = {}) {
   iniciarAviacion();
   iniciarMarina();
   iniciarSuministro();
+  iniciarClima();
   iniciarDiplomacia();
   mapa.jugador = jugador;
   mapa.reconstruir();
@@ -839,6 +960,7 @@ async function arrancar(guardado = {}) {
   tiempo.eventos.addEventListener('hora', alPasarHora);
   iniciarInterfaz(acciones);
   iniciarNoticias(acciones);
+  iniciarOrdenes(acciones);
   iniciarBarraEjercito(acciones);
   iniciarArbol(acciones);
   iniciarPanelPais(acciones);
@@ -853,10 +975,8 @@ async function arrancar(guardado = {}) {
     Object.assign(camara, guardado.camara);
     camara.zoomObjetivo = camara.zoom;
   }
-  mapa.nocheActiva = guardado.nocheActiva ?? true;
   window.claude?.hot?.snapshot?.(() => ({
     camara: { x: camara.x, y: camara.y, zoom: camara.zoom },
-    nocheActiva: mapa.nocheActiva,
   }));
 
   document.getElementById('carga').hidden = true;

@@ -11,6 +11,7 @@ import { economia } from './economia.js';
 import { disenador } from './disenador.js';
 import { marina, calcularControl } from './marina.js';
 import { diplomacia } from './diplomacia.js';
+import { clima } from './clima.js';
 
 // 2: mapa con territorios (las partidas de antes tienen otra cantidad de provincias).
 const VERSION = 2;
@@ -55,6 +56,7 @@ export function capturar(camara) {
     tanquesPropios,
     marina: { flotas: marina.flotas, siguienteId: marina.siguienteId },
     diplomacia,
+    clima: { estado: clima.estado },
   };
 }
 
@@ -91,6 +93,7 @@ export function restaurar(texto, camara) {
   Object.assign(disenador, p.disenador);
   Object.assign(marina, p.marina);
   Object.assign(diplomacia, p.diplomacia);
+  if (p.clima?.estado?.length === datos.provincias.length) clima.estado = p.clima.estado;
   // Partidas de antes del árbol único: lo en curso era un objeto por rama.
   const a = diplomacia.arbol;
   if (a.enCurso && !a.enCurso.id) a.enCurso = Object.values(a.enCurso)[0] ?? null;

@@ -1,9 +1,9 @@
 // Dibuja las capas del mapa en coordenadas del mapa (de abajo hacia arriba):
-//   relieve -> lagos -> color de cada país -> resaltado -> ríos -> fronteras -> noche
+//   relieve -> lagos -> color de cada país -> resaltado -> ríos -> fronteras -> clima (en su vista)
 // Los grosores de línea se miden en píxeles de pantalla, así quedan finos con cualquier zoom.
 
 import { datos } from './datos.js';
-import { geo } from './geo.js';
+import { climaEn } from './clima.js';
 import { suministroEn, zona } from './suministro.js';
 import { enGuerra } from './ejercito.js';
 
@@ -22,10 +22,14 @@ const OPACIDAD_CERCA = 0.3;
 // Ríos con rango menor o igual a este se ven siempre; el resto, solo de cerca.
 const RANGO_RIO_SIEMPRE = 5;
 
-// Resolución de la sombra de la noche (se estira sobre el mapa).
-const NOCHE_ANCHO = 170;
-const NOCHE_ALTO = 207;
-const NOCHE_OSCURIDAD = 0.5;
+// Vista de clima: color de cada estado del tiempo.
+const COLOR_CLIMA = {
+  despejado: 'rgba(255, 228, 140, 0.16)',
+  lluvia: 'rgba(70, 130, 205, 0.5)',
+  tormenta: 'rgba(70, 55, 130, 0.62)',
+  nieve: 'rgba(245, 250, 255, 0.66)',
+  niebla: 'rgba(175, 180, 186, 0.55)',
+};
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -37,7 +41,6 @@ export class Mapa {
     this.version = 0; // sube cuando cambia un dueño (hay que redibujar la base)
     this.versionSuministro = 0; // sube cuando cambia el suministro (vista de suministro) // [{provincias: [índices], color: 'r, g, b', rayado}] zonas de cuerpos y de planes
     this.bajoCursor = -1;
-    this.nocheActiva = true;
     this.vista = 'politica'; // 'politica' | 'suministro'
     this.jugador = '';
     this._trenes = null;
@@ -46,10 +49,6 @@ export class Mapa {
     this._fronterasProvincia = null;
     this._costa = null;
     this._riosPorGrosor = [];
-    this._noche = document.createElement('canvas');
-    this._noche.width = NOCHE_ANCHO;
-    this._noche.height = NOCHE_ALTO;
-    this._solCalculado = null;
   }
 
   async cargarRelieve() {
@@ -92,9 +91,9 @@ export class Mapa {
   // El mapa en dos partes: la base (relieve, colores, ríos, bordes), que se guarda en una
   // imagen mientras no se mueva la cámara ni cambie un dueño, y lo de encima (provincia
   // elegida, zonas resaltadas, noche), que se dibuja en cada cuadro.
-  dibujar(ctx, camara, solPos) {
+  dibujar(ctx, camara) {
     this.dibujarBase(ctx, camara);
-    this.dibujarEncima(ctx, camara, solPos);
+    this.dibujarEncima(ctx, camara);
   }
 
   // Cambia cada vez que la base tiene que volver a dibujarse.
@@ -139,6 +138,10 @@ export class Mapa {
       ctx.setLineDash([4 * px, 2 * px]);
       ctx.stroke(this._trenes);
       ctx.setLineDash([]);
+    } else if (this.vista === 'clima') {
+      // De fondo, apagado: arriba va el tiempo de cada territorio.
+      ctx.fillStyle = 'rgba(20, 24, 30, 0.35)';
+      for (const camino of this._caminosPais.values()) ctx.fill(camino, 'evenodd');
     } else {
       // Color de cada país
       const opacidad = lerp(OPACIDAD_LEJOS, OPACIDAD_CERCA, detalle);
@@ -182,9 +185,8 @@ export class Mapa {
 
   }
 
-  dibujarEncima(ctx, camara, solPos) {
+  dibujarEncima(ctx, camara) {
     const px = 1 / camara.zoom;
-    const l = datos.limites;
     // Provincia bajo el cursor y provincia elegida
     if (this.bajoCursor >= 0 && this.bajoCursor !== this.seleccionada) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
@@ -214,46 +216,12 @@ export class Mapa {
       ctx.stroke(datos.provincias[this.seleccionada].path);
     }
 
-    // Noche
-    if (this.nocheActiva) {
-      this._actualizarNoche(solPos);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this._noche, l.x, l.y, l.ancho, l.alto);
+    // Vista de clima: el tiempo de hoy en cada territorio.
+    if (this.vista === 'clima') {
+      datos.provincias.forEach((p, i) => {
+        ctx.fillStyle = COLOR_CLIMA[climaEn(i)] ?? COLOR_CLIMA.despejado;
+        ctx.fill(p.path, 'evenodd');
+      });
     }
-  }
-
-  // Sombra de la noche según la posición del sol, en una imagen chica que se estira.
-  _actualizarNoche(sol) {
-    const c = this._solCalculado;
-    if (c && Math.abs(c.lon - sol.lon) < 0.2 && Math.abs(c.lat - sol.lat) < 0.05) return;
-    this._solCalculado = { ...sol };
-    const ctx = this._noche.getContext('2d');
-    const img = ctx.createImageData(NOCHE_ANCHO, NOCHE_ALTO);
-    const l = datos.limites;
-    const r = Math.PI / 180;
-    const sLat = sol.lat * r;
-    const sinS = Math.sin(sLat);
-    const cosS = Math.cos(sLat);
-    for (let j = 0; j < NOCHE_ALTO; j++) {
-      const y = l.y + ((j + 0.5) / NOCHE_ALTO) * l.alto;
-      const ym = (-y / geo.escala) * r;
-      const lat = 2.5 * Math.atan(Math.exp(0.8 * ym)) - 0.625 * Math.PI; // inversa de Miller
-      const sinL = Math.sin(lat);
-      const cosL = Math.cos(lat);
-      for (let i = 0; i < NOCHE_ANCHO; i++) {
-        const x = l.x + ((i + 0.5) / NOCHE_ANCHO) * l.ancho;
-        const lon = (x / geo.escala) * r;
-        const cosCenit = sinL * sinS + cosL * cosS * Math.cos(lon - sol.lon * r);
-        // Crepúsculo: transición entre unos -8° y +3° de altura del sol
-        const t = Math.max(0, Math.min(1, (cosCenit + 0.14) / 0.19));
-        const dia = t * t * (3 - 2 * t);
-        const k = (j * NOCHE_ANCHO + i) * 4;
-        img.data[k] = 5;
-        img.data[k + 1] = 10;
-        img.data[k + 2] = 31;
-        img.data[k + 3] = Math.round((1 - dia) * NOCHE_OSCURIDAD * 255);
-      }
-    }
-    ctx.putImageData(img, 0, 0);
   }
 }

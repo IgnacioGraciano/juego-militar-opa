@@ -1,0 +1,45 @@
+{
+  "_comentario": "Clima (guion: pendiente del paso 2). Cada territorio tiene una franja climática según su latitud y terreno, y cada día un estado del tiempo sorteado con las probabilidades de la estación (hemisferio sur: verano = diciembre a febrero). persistencia: chance de que siga el tiempo del día anterior. Lo que no es lluvia, tormenta, nieve o niebla es despejado.",
+  "fuente": "Reglas del juego (elaboración propia, aproximadas a la climatología general de Sudamérica).",
+  "persistencia": 0.6,
+  "franjas": {
+    "tropical": { "nombre": "Tropical", "latitud_maxima": 18 },
+    "templado": { "nombre": "Templado", "latitud_maxima": 40 },
+    "frio": { "nombre": "Frío (Patagonia)", "latitud_maxima": 90 },
+    "montana": { "nombre": "De montaña" }
+  },
+  "probabilidades": {
+    "tropical": {
+      "verano": { "lluvia": 0.35, "tormenta": 0.15, "niebla": 0.04 },
+      "otono": { "lluvia": 0.25, "tormenta": 0.08, "niebla": 0.04 },
+      "invierno": { "lluvia": 0.12, "tormenta": 0.03, "niebla": 0.05 },
+      "primavera": { "lluvia": 0.25, "tormenta": 0.08, "niebla": 0.03 }
+    },
+    "templado": {
+      "verano": { "lluvia": 0.18, "tormenta": 0.08 },
+      "otono": { "lluvia": 0.15, "tormenta": 0.03, "niebla": 0.08 },
+      "invierno": { "lluvia": 0.14, "niebla": 0.12, "nieve": 0.01 },
+      "primavera": { "lluvia": 0.16, "tormenta": 0.06, "niebla": 0.03 }
+    },
+    "frio": {
+      "verano": { "lluvia": 0.15, "tormenta": 0.06, "nieve": 0.03 },
+      "otono": { "lluvia": 0.15, "tormenta": 0.08, "nieve": 0.12 },
+      "invierno": { "nieve": 0.35, "tormenta": 0.12, "lluvia": 0.05 },
+      "primavera": { "lluvia": 0.12, "tormenta": 0.08, "nieve": 0.12 }
+    },
+    "montana": {
+      "verano": { "lluvia": 0.12, "tormenta": 0.1, "nieve": 0.05 },
+      "otono": { "nieve": 0.2, "lluvia": 0.08, "tormenta": 0.05 },
+      "invierno": { "nieve": 0.5, "tormenta": 0.1 },
+      "primavera": { "nieve": 0.25, "lluvia": 0.1, "tormenta": 0.05 }
+    }
+  },
+  "_efectos_comentario": "Multiplicadores según el tiempo del territorio: movimiento de las tropas que entran, ataque de quien ataca ahí y aviación (apoyo aéreo y paquetes de ataque).",
+  "estados": {
+    "despejado": { "nombre": "Despejado", "movimiento": 1, "ataque": 1, "aire": 1 },
+    "lluvia": { "nombre": "Lluvia", "movimiento": 0.8, "ataque": 0.92, "aire": 0.75 },
+    "tormenta": { "nombre": "Tormenta", "movimiento": 0.7, "ataque": 0.85, "aire": 0.4 },
+    "nieve": { "nombre": "Nieve", "movimiento": 0.55, "ataque": 0.8, "aire": 0.6 },
+    "niebla": { "nombre": "Niebla", "movimiento": 0.95, "ataque": 0.95, "aire": 0.5 }
+  }
+}

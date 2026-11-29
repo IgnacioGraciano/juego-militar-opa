@@ -186,6 +186,10 @@
   .espaciador { flex: 1; }
   .barra-botones { display: flex; align-items: center; gap: 6px; }
   #vistas { position: absolute; right: max(var(--margen), env(safe-area-inset-right, 0px)); bottom: calc(var(--margen) + env(safe-area-inset-bottom, 0px)); display: flex; gap: 4px; padding: 4px; z-index: 2; }
+  #leyenda-clima { position: absolute; right: max(var(--margen), env(safe-area-inset-right, 0px)); bottom: calc(var(--margen) + 52px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; padding: 8px 10px; font-size: 12px; z-index: 2; }
+  #leyenda-clima span { display: flex; align-items: center; gap: 6px; }
+  #leyenda-clima i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(0, 0, 0, 0.5); }
+  #juego:has(:is(#ficha, #tropas, #escuadron, #flota, #pais, #plan, #paquete):not([hidden])) #leyenda-clima { display: none; }
   #vistas button { display: grid; place-items: center; width: 34px; height: 30px; padding: 0; color: var(--tenue); background: none; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   #vistas button:hover { color: var(--texto); border-color: var(--apagado); }
   #vistas button[aria-pressed="true"] { color: #1a140a; background: var(--bronce); }
@@ -323,6 +327,36 @@
   .relaciones b { font: 500 12.5px var(--f-dato); text-align: right; }
   .barra-rel { position: relative; height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
   .barra-rel i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+
+  /* Barra de órdenes (al elegir tropas) */
+  #ordenes { left: 50%; transform: translateX(-50%); bottom: calc(var(--margen) + 100px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; max-width: calc(100% - 2 * var(--margen)); z-index: 4; border-top-width: 2px; }
+  .ordenes-resumen { display: grid; grid-template-columns: auto auto; align-items: center; gap: 3px 8px; min-width: 150px; }
+  .ordenes-resumen .ct-tipos { flex-wrap: nowrap; }
+  .ordenes-resumen b { font: 600 15px var(--f-rotulo); letter-spacing: 0.02em; white-space: nowrap; grid-column: 1 / -1; }
+  .ordenes-resumen .ct-org { width: 60px; }
+  .ordenes-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip-orden { display: inline-flex; align-items: center; gap: 4px; font: 600 11px var(--f-rotulo); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 6px; border-radius: 10px; border: 1px solid var(--apagado); color: var(--tenue); background: none; }
+  .chip-orden.defensa { color: var(--bien); border-color: var(--bien); }
+  .chip-orden.ataque { color: var(--peligro-claro); border-color: var(--peligro); }
+  .chip-orden.parte { cursor: pointer; }
+  .chip-orden.parte:hover { color: var(--texto); border-color: var(--bronce); }
+  .chip-orden button { background: none; border: 0; color: inherit; font-size: 13px; line-height: 1; padding: 0; cursor: pointer; }
+  .ordenes-botones { display: flex; gap: 4px; flex-wrap: nowrap; }
+  .orden { display: grid; justify-items: center; gap: 1px; min-width: 64px; padding: 5px 7px; font: 600 12.5px var(--f-rotulo); letter-spacing: 0.03em; color: var(--texto); background: var(--superficie); border: 1px solid var(--apagado); border-radius: 5px; cursor: pointer; }
+  .orden:hover { border-color: var(--bronce); background: var(--superficie-2); }
+  .orden kbd { font: 500 10px var(--f-dato); color: var(--tenue); }
+  .orden.activa { background: var(--bronce); color: #1a140a; border-color: var(--bronce); }
+  .orden.activa kbd { color: #1a140a; }
+  .orden.atacar, .orden.ataque { border-color: rgba(200, 80, 60, 0.6); }
+  .orden.defensa { border-color: rgba(124, 196, 106, 0.55); }
+  #juego:has(#ordenes:not([hidden])) :is(#avisos, #cursor) { bottom: calc(var(--margen) + 172px + env(safe-area-inset-bottom, 0px)) !important; }
+  @media (max-width: 760px) {
+    #ordenes { bottom: calc(var(--margen) + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap; width: calc(100% - 2 * var(--margen)); }
+    .ordenes-botones { flex-wrap: wrap; }
+    .orden { min-width: 0; flex: 1; }
+    .orden kbd { display: none; }
+    #juego:has(#ordenes:not([hidden])) #barra-ejercito { display: none; }
+  }
 
   /* Barra del ejército (abajo, una tarjeta por cuerpo) */
   #barra-ejercito { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--margen) + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 6px; max-width: min(820px, calc(100% - 2 * 400px - 40px)); z-index: 2; pointer-events: none; }
@@ -733,6 +767,7 @@
   <div id="lista-operaciones" class="panel" hidden></div>
 
   <nav id="barra-ejercito" aria-label="Barra del ejército"></nav>
+  <div id="ordenes" class="panel" hidden role="toolbar" aria-label="Órdenes para las tropas elegidas"></div>
 
   <div id="vistas" class="panel vistas" role="group" aria-label="Vista del mapa">
     <button type="button" data-vista="politica" aria-pressed="true" title="Mapa político (V)" aria-label="Mapa político">
@@ -741,6 +776,17 @@
     <button type="button" data-vista="suministro" aria-pressed="false" title="Mapa de suministro (V)" aria-label="Mapa de suministro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l9.5 4.6v11.8L12 22.5l-9.5-4.6V6.1zM5.3 6.6L12 9.9l6.7-3.3L12 3.4zM4.5 8.2v8.5l6.5 3.2v-8.5zM13 19.9l6.5-3.2V8.2L13 11.4zM15.5 12.3l2.5-1.2v2.7l-2.5 1.2z"/></svg>
     </button>
+    <button type="button" data-vista="clima" aria-pressed="false" title="Mapa del clima (V)" aria-label="Mapa del clima">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19a5 5 0 0 1-.6-10A6.5 6.5 0 0 1 19 8.5 4.5 4.5 0 0 1 18 19z"/></svg>
+    </button>
+  </div>
+  <div id="leyenda-clima" class="panel" hidden>
+    <div class="rotulo">Tiempo de hoy</div>
+    <span><i style="background:rgba(255,228,140,0.5)"></i>Despejado</span>
+    <span><i style="background:rgb(70,130,205)"></i>Lluvia: marchas −20 %, aviación −25 %</span>
+    <span><i style="background:rgb(70,55,130)"></i>Tormenta: aviación −60 %</span>
+    <span><i style="background:rgb(245,250,255)"></i>Nieve: marchas −45 %, ataque −20 %</span>
+    <span><i style="background:rgb(175,180,186)"></i>Niebla: aviación −50 %</span>
   </div>
 
   <div id="ayuda" class="panel" hidden>
@@ -749,7 +795,8 @@
       <kbd>Clic</kbd> en una ficha: elegir · <kbd>Arrastrar</kbd> con el botón izquierdo: elegir varias con una caja · <kbd>Mayús</kbd> suma<br>
       <kbd>Clic derecho</kbd>: mover, atacar, o mudar el escuadrón elegido · <kbd>Arrastrar</kbd> con el botón derecho: mover el mapa<br>
       <kbd>Doble clic</kbd> en una provincia: su país · <kbd>Rueda</kbd> zoom · <kbd>WASD</kbd> mapa<br>
-      <kbd>Espacio</kbd> pausa · <kbd>1</kbd>–<kbd>5</kbd> velocidad · <kbd>N</kbd> noche · <kbd>V</kbd> suministro · <kbd>Esc</kbd> cancelar</p>
+      <kbd>Espacio</kbd> pausa · <kbd>1</kbd>–<kbd>5</kbd> velocidad · <kbd>V</kbd> mapa político, suministro o clima · <kbd>Esc</kbd> cancelar<br>
+      Con tropas elegidas: <kbd>M</kbd> mover · <kbd>T</kbd> atacar ya · <kbd>O</kbd> planear · <kbd>Z</kbd> zona de defensa · <kbd>X</kbd> zona de ataque · <kbd>H</kbd> alto · <kbd>I</kbd> detalles</p>
     <p id="ayuda-tactil">Tocá una ficha para elegirla y usá los botones del panel. Arrastrá para mover el mapa y pellizcá para acercar. Tocá el nombre de un país para ver sus datos.</p>
     <p>De cerca, cada brigada tiene su propia ficha; de lejos se juntan por provincia.</p>
   </div>

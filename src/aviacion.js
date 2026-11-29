@@ -11,6 +11,7 @@ import { ejercito, enGuerra, mensaje, avisar } from './ejercito.js';
 import { tiempo, msUtc, posicionSolEn } from './tiempo.js';
 import { factorRepuestos, economiaDe } from './economia.js';
 import { suministro, danarRutas, recalcularTodo } from './suministro.js';
+import { factorAire, datosClima } from './clima.js';
 
 export const aviacion = {
   escuadrones: [], // {id, pais, modelo, nombre, aviones, pilotos, base, experiencia, disponibilidad, mision, ocupado}
@@ -351,6 +352,8 @@ function resolverPaquete(v) {
   // 3. Ataque
   let poder = 0;
   for (const g of atacantes) poder += poderAtaque(g.e, g.n) * (noche && !modelo(g.e.modelo).noche ? c.sin_capacidad_nocturna : 1);
+  poder *= factorAire(j); // el mal tiempo sobre el blanco
+  if (factorAire(j) < 1) lineas.push(`El tiempo sobre el blanco (${datosClima(j).nombre.toLowerCase()}) complicó el ataque.`);
   const t = RA().paquetes[p.blanco];
   if (noche && atacantes.some((g) => !modelo(g.e.modelo).noche)) lineas.push('De noche, los aviones sin equipo nocturno apuntan mal.');
   if (p.blanco === 'base') {
