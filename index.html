@@ -243,6 +243,12 @@
   .pronostico > div:last-child b { font: 600 18px var(--f-rotulo); color: var(--bronce-claro); }
   .medidor.grande { height: 8px; }
 
+  .icono-sonido { display: grid; place-items: center; padding: 3px 7px; }
+  .icono-sonido svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .icono-sonido.silencio { opacity: 0.45; }
+  #menu-sonido { top: var(--debajo-barra); right: max(var(--margen), env(safe-area-inset-right, 0px)); width: min(280px, calc(100% - 2 * var(--margen))); z-index: 6; display: grid; gap: 8px; }
+  .control-sonido { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; font-size: 13px; }
+  .control-sonido input { width: 100%; }
   #ayuda, #menu-partida {
     top: var(--debajo-barra);
     right: max(var(--margen), env(safe-area-inset-right, 0px));
@@ -353,8 +359,9 @@
   @media (max-width: 760px) {
     #ordenes { bottom: calc(var(--margen) + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap; width: calc(100% - 2 * var(--margen)); }
     .ordenes-botones { flex-wrap: wrap; }
-    .orden { min-width: 0; flex: 1; }
+    .orden { min-width: 0; flex: 1 1 22%; font-size: 11.5px; padding: 6px 2px; line-height: 1.1; }
     .orden kbd { display: none; }
+    #ordenes .cerrar { position: absolute; top: 6px; right: 6px; }
     #juego:has(#ordenes:not([hidden])) #barra-ejercito { display: none; }
   }
 
@@ -748,6 +755,9 @@
     <div id="barra-guerra" class="barra-guerra" hidden></div>
     <div class="espaciador"></div>
     <div class="barra-botones">
+      <button id="boton-sonido" type="button" class="mini icono-sonido" aria-expanded="false" aria-controls="menu-sonido" title="Sonido y música" aria-label="Sonido y música">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" /></svg>
+      </button>
       <button id="boton-partida" type="button" class="mini" aria-expanded="false" aria-controls="menu-partida">Partida</button>
       <button id="boton-ayuda" type="button" class="mini" aria-expanded="false" aria-controls="ayuda">Ayuda</button>
     </div>
@@ -803,6 +813,14 @@
 
   <div id="menu-partida" class="panel" hidden></div>
 
+  <div id="menu-sonido" class="panel" hidden>
+    <div class="rotulo">Sonido</div>
+    <label class="control-sonido"><span>Música</span><input id="vol-musica" type="range" min="0" max="1" step="0.05"></label>
+    <label class="control-sonido"><span>Efectos</span><input id="vol-efectos" type="range" min="0" max="1" step="0.05"></label>
+    <button id="silenciar" type="button" class="boton">Silenciar todo</button>
+    <p class="nota">La música y los efectos se generan en el momento. En guerra la música se pone tensa y suena la artillería de tus batallas.</p>
+  </div>
+
   <aside id="pais" class="panel" hidden aria-labelledby="pais-titulo">
     <div class="franja" id="pais-franja"></div>
     <div class="pais-cabeza">
@@ -856,7 +874,7 @@
         <div class="rotulo">Tropas elegidas</div>
         <h2 id="tropas-titulo"></h2>
       </div>
-      <button id="cerrar-tropas" class="cerrar" type="button" aria-label="Soltar tropas" title="Soltar (Esc)">×</button>
+      <button id="cerrar-tropas" class="cerrar" type="button" aria-label="Cerrar los detalles" title="Volver a la barra de órdenes">×</button>
     </div>
     <ul id="tropas-lista" class="lista-tropas"></ul>
     <div id="tropas-cuerpos"></div>

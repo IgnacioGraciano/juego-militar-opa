@@ -2,6 +2,7 @@
 // las órdenes a las tropas y el dibujo.
 
 import { iniciarNoticias } from './noticias.js';
+import { iniciarSonido, efectos, modoMusica, preferencias, fijarVolumen, alternarSilencio } from './sonido.js';
 import { iniciarOrdenes, mostrarOrdenes } from './ordenes.js';
 import { iniciarClima, actualizarDiaClima } from './clima.js';
 import { iniciarBarraEjercito, actualizarBarraEjercito } from './barra_ejercito.js';
@@ -15,7 +16,7 @@ import {
   tiempo, iniciarTiempo, avanzarTiempo, alternarPausa, fijarVelocidad, acelerar, frenar,
 } from './tiempo.js';
 import {
-  ejercito, generarEjercitos, actualizarHora, ordenarMovimiento, enemigosEn, enGuerra, declararGuerra,
+  ejercito, generarEjercitos, actualizarHora, ordenarMovimiento, enemigosEn, enGuerra, declararGuerra, enemigosDe,
   cuerpoPorId, brigadasDeCuerpo, formarCuerpo, pasarACuerpo, sacarDeCuerpo, disolverCuerpo, alternarZonaCuerpo,
   borrarZonaCuerpo, repartirCuerpo, alternarAtaqueCuerpo, borrarAtaqueCuerpo, sacarDeZona, volverAZona,
   reclutar, brigadaPorId, calcularRuta, mensaje,
@@ -240,6 +241,7 @@ function elegirTropas(ids, sumar) {
   estado.escuadron = null;
   estado.flota = null;
   if (!sumar) estado.seleccion.clear();
+  if (ids.length) efectos.clic();
   for (const id of ids) {
     if (sumar && estado.seleccion.has(id)) estado.seleccion.delete(id);
     else estado.seleccion.add(id);
@@ -252,6 +254,7 @@ function soltarTodo() {
   if (arbolAbierto()) { cerrarArbol(); return; }
   if (!document.getElementById('ayuda').hidden) { document.getElementById('ayuda').hidden = true; return; }
   if (!document.getElementById('menu-partida').hidden) { document.getElementById('menu-partida').hidden = true; return; }
+  if (!document.getElementById('menu-sonido').hidden) { document.getElementById('menu-sonido').hidden = true; return; }
   if (paqueteActual()) { cerrarPaquete(); return; }
   if (paisAbierto()) { cerrarPais(); return; }
   if (estado.alcanceFijo) { estado.alcance = null; estado.alcanceFijo = false; marcar(); return; }
@@ -259,6 +262,7 @@ function soltarTodo() {
   if (estado.modo === 'zona') { acciones.terminarZona(); return; }
   if (estado.modo === 'zonaAtaque') { acciones.terminarZonaAtaque(); return; }
   if (estado.modo !== 'normal') { fijarModo('normal'); return; }
+  if (estado.detalles) { estado.detalles = false; refrescarPaneles(); return; }
   if (estado.seleccion.size || estado.escuadron != null || estado.flota != null) {
     estado.seleccion.clear();
     estado.escuadron = null;
@@ -279,6 +283,7 @@ function liberarElegidas() {
 }
 
 function moverElegidas(destino) {
+  efectos.orden();
   const errores = [];
   liberarElegidas();
   sacarDeZona(tropasElegidas());
@@ -307,7 +312,7 @@ function ordenSobre(destino) {
     plan.artilleria = { preparacion: false, ruptura: true, explotacion: false };
     const e = lanzarOperacion(plan);
     if (e) mensaje(e, 'malo', jugador, 'aviso');
-    else sacarDeZona(plan.fuerzas.map(brigadaPorId).filter(Boolean));
+    else { sacarDeZona(plan.fuerzas.map(brigadaPorId).filter(Boolean)); efectos.ataque(); }
     estado.seleccion.clear();
     refrescarPaneles();
     return;
@@ -363,10 +368,14 @@ function clicEnPlan(i) {
   marcar();
 }
 
+// ¿Le importa al jugador esta operación? (la hace él o le atacan un territorio)
+const meToca = (op) => op.pais === jugador || datos.duenos[op.objetivos[op.objetivoActual]] === jugador;
+
 // Una orden de la barra de órdenes (o su atajo de teclado) para las tropas elegidas.
 function darOrden(clave) {
   const lista = tropasElegidas();
   if (!lista.length) return;
+  efectos.clic();
   if (clave === 'mover') fijarModo('mover');
   else if (clave === 'atacar') fijarModo('atacar');
   else if (clave === 'planear') fijarModo('objetivo');
@@ -574,6 +583,23 @@ function fijarVista(vista) {
   marcar();
 }
 for (const b of document.querySelectorAll('.vistas button')) b.addEventListener('click', () => fijarVista(b.dataset.vista));
+// Sonido: volúmenes de música y efectos, y silenciar.
+{
+  const menu = document.getElementById('menu-sonido');
+  const boton = document.getElementById('boton-sonido');
+  const pintar = () => {
+    const p = preferencias();
+    document.getElementById('vol-musica').value = p.musica;
+    document.getElementById('vol-efectos').value = p.efectos;
+    document.getElementById('silenciar').textContent = p.silencio ? 'Volver a sonar' : 'Silenciar todo';
+    boton.classList.toggle('silencio', p.silencio);
+  };
+  boton.addEventListener('click', () => { menu.hidden = !menu.hidden; boton.setAttribute('aria-expanded', String(!menu.hidden)); pintar(); });
+  document.getElementById('vol-musica').addEventListener('input', (e) => fijarVolumen('musica', Number(e.target.value)));
+  document.getElementById('vol-efectos').addEventListener('input', (e) => { fijarVolumen('efectos', Number(e.target.value)); efectos.orden(); });
+  document.getElementById('silenciar').addEventListener('click', () => { alternarSilencio(); pintar(); });
+  pintar();
+}
 document.getElementById('boton-partida').addEventListener('click', (e) => {
   const m = document.getElementById('menu-partida');
   if (m.hidden) { acciones.pausar(); mostrarMenuPartida(camara); } else m.hidden = true;
@@ -586,7 +612,8 @@ document.getElementById('boton-ayuda').addEventListener('click', (e) => {
 });
 
 document.getElementById('cerrar-ficha').addEventListener('click', () => elegirProvincia(-1));
-document.getElementById('cerrar-tropas').addEventListener('click', () => { estado.seleccion.clear(); fijarModo('normal'); refrescarPaneles(); });
+// Cerrar los detalles vuelve a la barra de órdenes (las tropas siguen elegidas).
+document.getElementById('cerrar-tropas').addEventListener('click', () => { estado.detalles = false; fijarModo('normal'); refrescarPaneles(); });
 document.getElementById('tropas-mover').addEventListener('click', () => fijarModo('mover'));
 document.getElementById('tropas-atacar').addEventListener('click', () => fijarModo('objetivo'));
 document.getElementById('plan-cerrar').addEventListener('click', () => { cerrarPlan(); fijarModo('normal'); });
@@ -600,6 +627,7 @@ function lanzar(rapida) {
   const e = lanzarOperacion(plan);
   if (e) { mensaje(e, 'malo', jugador, 'aviso'); return; }
   sacarDeZona([...plan.fuerzas, ...plan.reservas].map(brigadaPorId).filter(Boolean));
+  efectos.ataque();
   cerrarPlan();
   fijarModo('normal');
   estado.seleccion.clear();
@@ -855,6 +883,8 @@ function cuadro(ahora) {
 
   avanzarTiempo(dt);
   if (!tiempo.pausado && ejercito.brigadas.some((b) => b.mov)) marcar();
+  // Artillería lejana mientras haya batallas nuestras.
+  if (!tiempo.pausado && Math.random() < dt * 0.35 && operaciones.lista.some((o) => o.estado === 'combate' && meToca(o))) efectos.artilleria(0.45);
 
   let dx = 0, dy = 0;
   if (teclas.has('a') || teclas.has('arrowleft')) dx += 1;
@@ -960,6 +990,16 @@ async function arrancar(guardado = {}) {
   tiempo.eventos.addEventListener('hora', alPasarHora);
   iniciarInterfaz(acciones);
   iniciarNoticias(acciones);
+  iniciarSonido();
+  modoMusica(enemigosDe(jugador).length ? 'guerra' : 'paz');
+  ejercito.eventos.addEventListener('diplomacia', () => modoMusica(enemigosDe(jugador).length ? 'guerra' : 'paz'));
+  ejercito.eventos.addEventListener('cambio', () => modoMusica(enemigosDe(jugador).length ? 'guerra' : 'paz'));
+  ejercito.eventos.addEventListener('batalla', (e) => { if (meToca(e.detail)) efectos.artilleria(1); });
+  ejercito.eventos.addEventListener('fin_batalla', (e) => {
+    const { op, gano } = e.detail;
+    if (op.pais === jugador) (gano ? efectos.victoria : efectos.derrota)();
+    else if (datos.duenos[op.objetivos[op.objetivoActual]] === jugador) (gano ? efectos.derrota : efectos.victoria)();
+  });
   iniciarOrdenes(acciones);
   iniciarBarraEjercito(acciones);
   iniciarArbol(acciones);

@@ -437,6 +437,7 @@ export function defensoresDe(op) {
 }
 
 function empezarBatalla(op) {
+  avisar('batalla', op);
   op.estado = 'combate';
   op.horasBatalla = 0;
   op.horasBombardeo = op.artilleria.preparacion || op.postura === 'desgaste' ? C().bombardeo.horas : 0;
@@ -535,11 +536,12 @@ function horaDeBatalla(op) {
   }
   limpiarDestruidas(op);
   if (r.fin === 'quebrados') victoria(op);
-  else if (r.fin === 'agotados') terminar(op, `El ataque sobre ${datos.provincias[objetivo].nombre} se agotó: las tropas no pueden seguir peleando.`, 'malo');
+  else if (r.fin === 'agotados') avisar('fin_batalla', { op, gano: false }), terminar(op, `El ataque sobre ${datos.provincias[objetivo].nombre} se agotó: las tropas no pueden seguir peleando.`, 'malo');
 }
 
 // El defensor se quiebra: se retira (o se rinde si está cercado) y se toma la provincia.
 function victoria(op) {
+  avisar('fin_batalla', { op, gano: true });
   const objetivo = objetivoActual(op);
   const nombre = datos.provincias[objetivo].nombre;
   const defensores = enemigosEn(op.pais, objetivo);

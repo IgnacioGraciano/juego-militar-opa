@@ -9,6 +9,7 @@ import {
 } from './aviacion.js';
 import { ejercito, enGuerra, mensaje } from './ejercito.js';
 import { aviso } from './noticias.js';
+import { efectos } from './sonido.js';
 
 let plan = null;
 let acc = {};
@@ -19,6 +20,7 @@ export function iniciarPanelAereo(acciones) {
   $('paquete-lanzar').addEventListener('click', () => {
     if (!plan) return;
     const e = lanzarPaquete(plan);
+    if (!e) efectos.avion();
     if (e) { mensaje(e, 'malo', plan.pais, 'aviso'); return; }
     cerrarPaquete();
   });

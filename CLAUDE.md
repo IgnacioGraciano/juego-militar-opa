@@ -56,5 +56,14 @@
   solo se rehace si cambia la cámara o `mapa.claveBase()` (sube `mapa.version` al cambiar un
   dueño). Lo que cambia con el tiempo va en `mapa.dibujarEncima` o en `unidades.js`.
 - Para jugar sin internet: `python3 tools/empaquetar.py` arma `build/sudamerica1978.html`.
+- Órdenes: `ordenes.js` (barra de órdenes al elegir tropas; el panel `#tropas` solo con
+  "Detalles"). Atajos en `ATAJOS` de `principal.js` (WASD mueve el mapa: no usarlas).
+  Las órdenes a mano llaman `sacarDeZona` (la zona de defensa es temporal). Zona de ataque de
+  un cuerpo: `c.ataque`, la maneja `actualizarOfensivas` en `operaciones.js`.
+- Clima: `clima.js` + `data/reglas/clima.json` (se guarda en `partida.js`). Siempre de día:
+  no hay sombra de noche ni penalidad nocturna en el combate (sí en los paquetes aéreos, que
+  eligen horario).
+- Sonido: `sonido.js` (Web Audio, todo generado; arranca con el primer clic). Volúmenes en
+  localStorage.
 - Árbol: la ubicación de cada cosa se calcula sola (`disponer` en `panel_arbol.js`); `desde`
   bloquea hasta esa fecha. Modelos de avión/tanque con `desde` no aparecen antes de ese año.

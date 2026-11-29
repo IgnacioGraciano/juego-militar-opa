@@ -108,6 +108,7 @@ export function declararGuerra(a, b) {
     : `${nombrePais(a)} declaró la guerra a ${nombrePais(b)}. Las cancillerías de la región siguen la situación con preocupación.`,
   'malo', null, {
     seccion: nos ? 'Última hora' : 'Internacionales',
+    sonido: nos ? 'guerra' : null,
     titular: nos ? (a === j ? `¡Guerra! ${nombrePais(j)} le declara la guerra a ${nombrePais(b)}` : `¡Guerra! ${nombrePais(a)} nos declara la guerra`) : `${nombrePais(a)} y ${nombrePais(b)}, en guerra`,
     bajada: nos ? 'Movilización general en todo el país.' : 'Crece la tensión en el continente.',
   });

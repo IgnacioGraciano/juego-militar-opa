@@ -14,7 +14,7 @@ Orden de construcción del guion. Cada paso termina con algo que se puede probar
 | Paso | Qué | Estado |
 |---|---|---|
 | 1 | Mapa: relieve, provincias, zoom, cámara | Hecho (320 territorios: las provincias grandes partidas según su tamaño) |
-| 2 | Tiempo: pausa y velocidades | Hecho (con día y noche; el clima queda pendiente) |
+| 2 | Tiempo: pausa y velocidades | Hecho (siempre de día; clima diario por territorio) |
 | 3 | Brigadas: crear, mover, mostrar en el mapa | Hecho (4 tipos, cuerpos con general, mano de obra) |
 | 4 | Combate y Operaciones básicas | Hecho (plan, calidad, combate continuo, predicción) |
 | 5 | Suministro | Hecho (depósitos, zonas verde/amarilla/roja, rutas que se cortan, desgaste) |
@@ -24,7 +24,7 @@ Orden de construcción del guion. Cada paso termina con algo que se puede probar
 | 9 | Marina básica | Hecho (zonas, flotas de 1978, misiones, combate en 3 pasos, bloqueo, desembarcos) |
 | 10 | Política, diplomacia y árbol de Argentina | Hecho (relaciones, acuerdos, justificación, tensión, voluntad, paz, mediación, árbol nacional, decisiones, eventos) |
 | 11 | IA | Hecho (nivel Medio) |
-| 12 | Interfaz, sonido, guardar y cargar | Hecho salvo sonido (3 ranuras en el navegador y código de partida; noticias tipo diario) |
+| 12 | Interfaz, sonido, guardar y cargar | Hecho (3 ranuras y código de partida; noticias tipo diario; sonido y música generados) |
 
 Hasta el paso 2 incluido se usó Godot; desde ahí el juego es web, así se puede
 probar en el navegador antes de cada entrega.
@@ -58,7 +58,6 @@ Deja `build/sudamerica1978.html` (unos 3,5 MB), que se abre con doble clic.
 | Ver una provincia | Clic | Tocar |
 | Pausa | Espacio | Botón Seguir / Pausa |
 | Velocidad | 1 a 5, o + y − | Barras de velocidad |
-| Noche on/off | N | — |
 | Elegir tropas | Clic en su ficha, o arrastrar una caja con el botón izquierdo (Mayús suma) | Tocar la ficha |
 | Una sola brigada | De cerca cada brigada tiene su ficha; en el panel, clic en su fila | Igual |
 | Escuadrón | Clic en su ficha (avión) en la base; clic derecho en otra base propia lo muda | Botones del panel |
@@ -71,7 +70,10 @@ Deja `build/sudamerica1978.html` (unos 3,5 MB), que se abre con doble clic.
 | Árbol nacional | Resumen del país → Abrir el árbol | Igual |
 | Planear una operación | Botón Atacar… o ficha de la provincia enemiga | Igual |
 | Ver un país (resumen, diplomacia, ejército, economía, suministro) | Clic en el país de la barra o de una ficha, o doble clic en una provincia | Tocar el nombre del país |
-| Mapa político / de suministro | V, o los botones de bandera y caja abajo a la derecha | Botones de abajo |
+| Mapa político / suministro / clima | V, o los botones de bandera, caja y nube abajo a la derecha | Botones de abajo |
+| Órdenes a las tropas elegidas | Barra de órdenes: M mover, T atacar ya, O planear, Z zona de defensa, X zona de ataque, H alto, I detalles | Botones de la barra |
+| Pintar una zona | Con la orden de zona activa, arrastrar sobre el mapa (Enter o Esc para terminar) | Tocar territorios |
+| Sonido y música | Botón del parlante arriba | Igual |
 | Ver una batalla | Clic en el ícono de espadas, o en la lista de operaciones | Tocar el ícono |
 | Ataque aéreo | Ficha de una provincia enemiga, o pestaña Ejército del país | Igual |
 | Cancelar | Esc | × |
@@ -122,12 +124,29 @@ Deja `build/sudamerica1978.html` (unos 3,5 MB), que se abre con doble clic.
   territorio tiene su terreno, sus vecinos, su guarnición y su dueño; las tropas se asignan
   por territorio. Atacar un territorio desde varios vecinos a la vez da +10 % por cada lado
   extra (hasta +20 %).
+- **Barra de órdenes:** al elegir tropas (en el mapa o en la barra del ejército) aparece una
+  barra con las órdenes y sus atajos, sin abrir el panel lateral; "Detalles" (I) muestra la
+  lista de brigadas. Al pasar el mouse por un territorio enemigo se ve cuánto saldría
+  atacarlo ("Atacar Mendoza Oeste: 70 % · unos 2 d").
+- **Zonas de los cuerpos:** la zona de defensa es temporal: las brigadas que reciben una
+  orden (mover, atacar) salen de ella y no vuelven solas; al volver a darle la zona, vuelven.
+  La **zona de ataque** se pinta sobre territorio enemigo: el cuerpo lanza solo una operación
+  tras otra hacia ella, esperando a reorganizarse entre una y otra, hasta llegar. Con las dos
+  zonas, se puede elegir que ataque todo el cuerpo o la mitad (el resto defiende).
+- **Clima** (`data/reglas/clima.json`): cada territorio tiene una franja (tropical, templado,
+  frío, montaña) y cada día un tiempo según la estación: lluvia, tormenta, nieve o niebla
+  frenan las marchas, debilitan los ataques y le complican la vida a la aviación. Modo de mapa
+  propio (nube) y el tiempo de hoy en la ficha de cada territorio.
+- **Siempre de día:** el mapa ya no se oscurece de noche y la noche no cuenta en el combate.
+- **Sonido y música** (`src/sonido.js`): generados en el momento, sin archivos. Efectos para
+  órdenes, ataques, artillería de las batallas, alarma de guerra, imprenta del diario, aviones,
+  victoria y derrota; música lenta en paz y con redoblante de marcha en guerra.
 - **Barra del ejército:** abajo en el mapa, una tarjeta por cuerpo con sus brigadas, su
   organización y qué está haciendo. Clic: elegir el cuerpo entero (Mayús suma); doble clic:
   ir hasta él; "+": formar un cuerpo con lo elegido.
 - **Defensa territorial:** una provincia propia sin brigadas tiene una guarnición
   chica (más grande cuanto más grande la provincia, el doble en ciudades).
-- **Pendiente:** clima, sonido, subdividir las provincias más grandes.
+- **Pendiente:** ajustar los números probando.
 
 ## Suministro, aviación y economía
 

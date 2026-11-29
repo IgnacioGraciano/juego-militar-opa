@@ -9,6 +9,7 @@ import { datos, nombrePais } from './datos.js';
 import { tiempo, fechaLocal } from './tiempo.js';
 import { ejercito } from './ejercito.js';
 import { $, h, filasDatos } from './dom.js';
+import { efectos } from './sonido.js';
 
 const DIARIO = 'El Centinela del Sur';
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -58,6 +59,8 @@ function siguiente() {
     return;
   }
   if (!tiempo.pausado) { reanudar = true; pausar(true); }
+  if (mostrando.sonido === 'guerra') efectos.guerra();
+  else efectos.noticia();
   caja.replaceChildren(pagina(mostrando));
   caja.hidden = false;
   caja.querySelector('button')?.focus();
